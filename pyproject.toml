@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inkbeat"
-version = "0.2.0.dev1"
+version = "0.2.0.dev2"
 description = "Programmable cinematography and animation toolkit for developers and AI agents"
 readme = "README.md"
 license = "LicenseRef-MITNC-1.0"

@@ -27,6 +27,8 @@ jobs:
           ruff format --check inkbeat examples tests tools
           python -m unittest discover -s tests
           python -m tools.catalog --verify
+          inkbeat check inkbeat/projects/montage.json docs/montage.mp4
+          inkbeat check inkbeat/projects/montage.json docs/montage-ink.mp4
           git diff --exit-code -- docs/gallery.html docs/catalog.md
       - name: Exercise a clean installation
         run: |
@@ -36,6 +38,8 @@ jobs:
           python -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
           inkbeat doctor
+          inkbeat init journey --template montage
+          inkbeat validate journey
           inkbeat init demo --use camera/dolly-zoom
           inkbeat validate demo
           inkbeat render demo --preset draft -o test.mp4

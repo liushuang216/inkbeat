@@ -1,5 +1,6 @@
 """Geometry and camera for a single instant. No native or encoding state."""
 
+from copy import copy
 from typing import NamedTuple
 
 import numpy as np
@@ -32,6 +33,14 @@ class Scene:
         if any(b == f for b, f in self.lines):
             raise ValueError("A seam requires two different groups")
         self.paper = tuple(_group(g) for g in paper)
+
+    def copy(self, *, camera=None):
+        """Fork the draw list, sharing immutable transforms and geometry."""
+        result = copy(self)
+        result._items = self._items.copy()
+        if camera is not None:
+            result.camera = camera
+        return result
 
     @property
     def instances(self):

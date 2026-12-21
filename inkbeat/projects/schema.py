@@ -1,6 +1,7 @@
 """Emit editor and agent completion data from the same registry as the compiler."""
 
 from ..library import catalog
+from .journey import STAGES
 
 
 def record(properties, required):
@@ -23,10 +24,16 @@ def project_schema():
             args[key] = {
                 "description": details["unit"],
                 "default": details["default"],
-                "type": "number",
+                "type": details["type"],
             }
-            if key in {"lens", "end_lens", "fill", "end_fill"}:
+            if key in {"lens", "end_lens", "fill", "end_fill", "window"}:
                 args[key]["exclusiveMinimum"] = 0
+            if item.id == "transition/whip-pan" and key == "travel":
+                args[key].update({"minimum": -2, "maximum": 2, "not": {"const": 0}})
+            if key == "direction":
+                args[key]["enum"] = [-1, 1]
+            if key in ("group", "trim"):
+                args[key].update(minimum=1, maximum=255)
             if key in {"x", "y"}:
                 args[key].update(minimum=0, maximum=1)
             if key in {"hold", "at"}:
@@ -36,9 +43,25 @@ def project_schema():
         motion.setdefault(prefix, {"oneOf": []})["oneOf"].append(recipe)
     positive = {"type": "number", "exclusiveMinimum": 0}
     shot = record(
-        {"name": {"type": "string", "pattern": r"\S"}, "beats": positive, **motion},
-        ["name", "beats", "camera"],
+        {
+            "name": {"type": "string", "pattern": r"\S"},
+            "beats": positive,
+            "stage": {"enum": sorted(STAGES)},
+            **motion,
+        },
+        ["name", "beats"],
     )
+    shot["oneOf"] = [
+        {"required": ["camera"], "not": {"required": ["stage"]}},
+        {
+            "required": ["stage"],
+            "not": {
+                "anyOf": [
+                    {"required": [k]} for k in ("camera", "composition", "motion", "rhythm")
+                ]
+            },
+        },
+    ]
     project = record(
         {
             "version": {"const": 1},

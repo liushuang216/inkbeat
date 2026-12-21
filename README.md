@@ -4,7 +4,20 @@
 
 给开发者和 AI Agent 的可编程影视创作工具库。选一个拍摄手法，告诉它拍谁、放在画面哪里、用几拍完成。用 Python 组合机位、动作、转场和节奏，再用同一份编排输出不同风格，或把运镜交给 Blender 继续精修。
 
-[浏览 28 个手法](docs/catalog.md) · [入门与参数](docs/guide.md) · [Blender](docs/blender.md) · [Agent Skill](.agents/skills/inkbeat/SKILL.md) · [架构](docs/architecture.md) · [Roadmap](ROADMAP.md)
+[浏览 32 个手法](docs/catalog.md) · [入门与参数](docs/guide.md) · [Blender](docs/blender.md) · [Agent Skill](.agents/skills/inkbeat/SKILL.md) · [架构](docs/architecture.md) · [Roadmap](ROADMAP.md)
+
+[![《逐日》从海面落日、火车、车轮到双翼飞机和海上灯塔](docs/montage.jpg)](docs/montage.mp4)
+
+**《逐日》**　[彩色版](docs/montage.mp4) · [黑白剪影版](docs/montage-ink.mp4) · [可编辑的五镜编排](inkbeat/projects/montage.json) · [配乐与导出](examples/montage.py)
+
+15 秒，120 BPM，每 6 拍换一景。先盯住太阳，再看车轮上的曲柄。两版使用同一组机位、动作和音乐。
+
+| 切点 | 单独播放 | 画面如何衔接 |
+| --- | --- | --- |
+| 3 秒 | [形状匹配](docs/clips/transition-match-shape.mp4) | 金属圈收住落日，相机拉开，圆心变成车灯 |
+| 6 秒 | [遮挡转场](docs/clips/transition-occlusion.mp4) | 桥柱擦过镜头，露出列车侧面 |
+| 9 秒 | [动作匹配](docs/clips/transition-match-motion.mp4) | 车轮上的曲柄接成桨尖，运动方向和速度延续 |
+| 12 秒 | [甩镜衔接](docs/clips/transition-whip-pan.mp4) | 顺着飞机扫过海面，减速落到灯塔 |
 
 [![三个镜头左起分别为希区柯克变焦、定机变焦、推镜](docs/lenses.gif)](docs/lenses.mp4)
 
@@ -31,6 +44,21 @@ inkbeat check out/first out/first/preview.mp4
 打开 `out/first/preview.mp4`。第一次 CPU 渲染会编译并缓存[光栅化代码](inkbeat/renderers/raster.cpp)。`CXX` 指定编译器，`INKBEAT_CACHE` 可改写默认缓存目录 `~/.cache/inkbeat`。`init` 拒绝覆盖已有配置。成功导出会替换同名 MP4。
 
 试着把 `out/first/shot.json` 里的 `end_lens` 改成 `24` 再渲染，观察远景向相反方向变化。将 `size` 改成 `[540, 960]` 可以试竖屏。`fill` 指主体参考直径占画面短边的比例。
+
+## 试一处转场
+
+```sh
+inkbeat catalog transition/
+inkbeat init out/pair --use transition/match-motion
+inkbeat validate out/pair
+inkbeat render out/pair -o out/pair.mp4
+inkbeat init out/journey --template montage
+inkbeat render out/journey --preset draft -o out/journey.mp4
+```
+
+前一份配置只有车轮和飞机。将第二镜的 `transition.window` 从 `0.8` 改成 `1.5`，比较摄影机回到原轨迹所需的时间。后一份包含完整五镜。[使用指南](docs/guide.md)解释如何标记自己的动作、读取切点误差和判断出画警告。
+
+从源码仓库执行 `python -m examples.montage` 或 `python -m examples.montage --ink`，分别生成带原创配乐的 `out/montage.mp4` 和 `out/montage-ink.mp4`。脚本读取内置模板。CLI 可渲染你修改后的 JSON，默认静音。
 
 ## 一次编排，多种呈现
 
@@ -92,6 +120,6 @@ inkbeat check --python examples/lens_study.py out/study.mp4
 
 ## 范围与许可
 
-当前是开发版。JSON 提供星盘布景和可替换的单个网格，自定义世界使用 Python 或 Blender。音乐使用明确的 BPM 和手工拍位。自动识别乐句、通用骨骼表演和原生 Cycles 成片管线见 [Roadmap](ROADMAP.md)。
+当前是开发版。JSON 提供《逐日》的五个场景，以及可替换单个网格的星盘布景，自定义世界使用 Python 或 Blender。音乐使用明确的 BPM 和手工拍位。自动识别乐句、通用骨骼表演和原生 Cycles 成片管线见 [Roadmap](ROADMAP.md)。
 
 源码可用，采用 [MITNC-1.0 · MIT + NO CLAUDE](LICENSE)。示例几何和声音由仓库脚本生成。引入自己的音乐、模型和贴图时，请核对相应授权。

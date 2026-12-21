@@ -71,7 +71,7 @@ nav button[aria-pressed=true]{background:var(--ink);color:white}
 const all=/*CATALOG*/[];
 const $=s=>document.querySelector(s);
 const set=(s,v)=>$(s).textContent=v;
-const categories={all:"全部",camera:"摄影",composition:"构图",motion:"动作",rhythm:"节奏"};
+const categories={all:"全部",camera:"摄影",composition:"构图",motion:"动作",rhythm:"节奏",transition:"转场"};
 let current=all.find(i=>i.id===location.hash.slice(1))||all.find(i=>i.id==="camera/dolly-zoom");
 let category="all",shown=all;
 function display(item){
@@ -81,10 +81,11 @@ function display(item){
   if(!matchMedia("(prefers-reduced-motion: reduce)").matches)player.play().catch(()=>{});
   set("#key",item.id);set("h1",item.title);set("#hint",item.intent);
   set("#avoid",item.avoid);set("#check",item.check);
-  const data={version:1,size:[960,540],fps:24,bpm:120,shots:[item.example]};
+  const data={version:1,size:[960,540],fps:24,bpm:120,shots:item.shots};
   $("#save").href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2));
+  const overrides=item.example[item.id.split("/")[0]];
   $("#params").replaceChildren(...Object.entries(item.parameters).map(([key,v])=>{
-    const el=document.createElement("code");el.textContent=key+" = "+Number(v.default.toFixed(4))+" "+v.unit;return el;
+    const el=document.createElement("code");el.textContent=key+" = "+Number((overrides?.[key]??v.default).toFixed(4))+" "+v.unit;return el;
   }));
   document.querySelectorAll(".entry").forEach(b=>b.setAttribute("aria-current",b.dataset.id===current.id));
   set(".counter",shown.includes(item)?(shown.indexOf(item)+1)+" / "+shown.length:"— / "+shown.length);

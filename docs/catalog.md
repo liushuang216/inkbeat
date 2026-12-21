@@ -34,3 +34,7 @@
 | [悬浮](clips/motion-hover.mp4) | `motion/hover` | 上下小幅漂浮，叠加延迟的轻微倾斜。 | 周期交界位置和速度连续。 |
 | [转台](clips/motion-turntable.mp4) | `motion/turntable` | 让主体绕自身竖轴旋转，循环展示不同侧面。 | 主体轴心与旋转中心重合。 |
 | [冲击停顿](clips/rhythm-impact-hold.mp4) | `rhythm/impact-hold` | 按镜头时长比例停住一小段，给动作落点留时间。 | 停顿结束后不倒放，镜头总拍数保持不变。 |
+| [动作匹配](clips/transition-match-motion.mp4) | `transition/match-motion` | 用运动点的速度衔接动作，让车轮曲柄带动螺旋桨。 | 追踪运动点，检查切点的屏幕位置、速度和大小变化。 |
+| [形状匹配](clips/transition-match-shape.mp4) | `transition/match-shape` | 对齐前后两个主体的投影位置和尺度，把落日接成车灯。 | 叠看切点两侧，核对圆心与直径，再看回到原构图的过程。 |
+| [遮挡转场](clips/transition-occlusion.mp4) | `transition/occlusion` | 让近处的立柱掠过镜头，在遮挡最满的一刻换景。 | 切换时前景完全盖住画面，两侧移动方向一致。 |
+| [甩镜衔接](clips/transition-whip-pan.mp4) | `transition/whip-pan` | 机位绕光心加速扫过画外，换景后同向减速落到目标。 | 左右半程的扫动方向相同，峰值在切点，随后平稳接住下一主体。 |

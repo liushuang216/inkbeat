@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "size": [1280, 720],
+  "bpm": 120,
+  "fps": 30,
+  "shots": [
+    {"name": "sun", "stage": "sunset", "beats": 6},
+    {"name": "lamp", "stage": "engine", "beats": 6, "transition": {"use": "transition/match-shape", "window": 1.5}},
+    {"name": "wheel", "stage": "express", "beats": 6, "transition": {"use": "transition/occlusion", "window": 1.4}},
+    {"name": "propeller", "stage": "flight", "beats": 6, "transition": {"use": "transition/match-motion", "window": 0.8}},
+    {"name": "beacon", "stage": "beacon", "beats": 6, "transition": {"use": "transition/whip-pan", "window": 1.5, "travel": 1.1}}
+  ]
+}

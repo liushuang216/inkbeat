@@ -6,7 +6,7 @@ from .cinematography import Camera, composition
 from .cinematography.camera import Target
 from .core import Scene
 from .director import Director, Shot
-from .editing import rhythm
+from .editing import montage, rhythm
 from .library import catalog, lookup
 from .mesh import Mesh, box, ring, sphere
 from .projects import Project, compile_project, load_project, template
@@ -31,6 +31,7 @@ __all__ = [
     "Clock",
     "performance",
     "rhythm",
+    "montage",
     "Director",
     "Shot",
     "FrameRenderer",

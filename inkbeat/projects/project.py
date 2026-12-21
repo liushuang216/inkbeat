@@ -1,6 +1,8 @@
 """The same project can be sampled, inspected and rendered by Python and the CLI."""
 
+from bisect import bisect_left
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Callable
 
@@ -9,6 +11,7 @@ import numpy as np
 from ..cinematography.camera import Target
 from ..core import Scene
 from ..editing import Clock, Director
+from ..editing.montage import screen_mark
 from ..library import number
 from ..rendering import QUALITY, renderer, video
 
@@ -36,6 +39,8 @@ class Project:
         object.__setattr__(self, "size", tuple(self.size))
         if isinstance(self.build, Director):
             for shot in self.build.shots:
+                if shot.transition and shot.start + shot.transition.after > self.beats + 1e-10:
+                    raise ValueError(f"{shot.name}: transition exceeds the project")
                 if shot.start >= self.beats:
                     raise ValueError(f"{shot.name} starts outside the timeline")
 
@@ -43,13 +48,66 @@ class Project:
     def frames(self):
         return self.clock.frame(self.beats)
 
+    @property
+    def cut_beats(self):
+        return self.build.cut_beats if isinstance(self.build, Director) else ()
+
     def __call__(self, beat):
         return self.build(beat)
+
+    def _first_frame(self, beat):
+        """Find the first output sample owned by the new shot, including fractional cuts."""
+        return bisect_left(range(self.frames), beat, key=self.clock.beat)
+
+    def edits(self):
+        """Measure geometric handoffs in output pixels, separately from artistic review."""
+        if not isinstance(self.build, Director):
+            return []
+        director = self.build
+        reports = []
+        for i, shot in enumerate(director.shots):
+            edit = shot.transition
+            if edit is None:
+                continue
+            cut = shot.start
+            entry = dict(
+                name=edit.name,
+                beat=cut,
+                frame=self._first_frame(cut),
+                start=cut - edit.before,
+                end=cut + edit.after,
+            )
+            if edit.name in ("match-shape", "match-motion"):
+
+                def mark(index, time):
+                    u, v, w = screen_mark(director.sample(index, time))
+                    return np.array(
+                        [u * self.size[0], v * self.size[1], np.exp(w) * self.size[0]]
+                    )
+
+                a, b = mark(i - 1, cut), mark(i, cut)
+                entry["center_error_px"] = float(np.linalg.norm(a[:2] - b[:2]))
+                entry["diameter_error_px"] = float(abs(a[2] - b[2]))
+                if edit.name == "match-motion":
+                    h = min(1e-4, edit.after / 4, (cut - director.shots[i - 1].start) / 4)
+                    left = (3 * a - 4 * mark(i - 1, cut - h) + mark(i - 1, cut - 2 * h)) / (
+                        2 * h
+                    )
+                    right = (-3 * b + 4 * mark(i, cut + h) - mark(i, cut + 2 * h)) / (2 * h)
+                    entry["velocity_error_px_per_beat"] = float(
+                        np.linalg.norm(left[:2] - right[:2])
+                    )
+                    entry["velocity_px_per_beat"] = right[:2].tolist()
+            reports.append(entry)
+        return reports
 
     def validate(self):
         """Inspect five poses per shot, including both mathematical cut endpoints."""
         takes = (
-            [(s.name, s.start, s.build) for s in self.build.shots]
+            [
+                (s.name, s.start, partial(self.build.sample, i))
+                for i, s in enumerate(self.build.shots)
+            ]
             if isinstance(self.build, Director)
             else [("main", 0, self.build)]
         )
@@ -58,7 +116,7 @@ class Project:
         aspect = self.size[0] / self.size[1]
         for i, (name, start, build) in enumerate(takes):
             end = takes[i + 1][1] if i + 1 < len(takes) else self.beats
-            if self.clock.frame(start) >= self.clock.frame(end):
+            if self._first_frame(start) >= self._first_frame(end):
                 raise ValueError(f"{name}: shorter than one frame on this clock")
             centers = []
             fills = []
@@ -87,6 +145,7 @@ class Project:
             fps=self.clock.fps,
             size=self.size,
             shots=summary,
+            edits=self.edits(),
             warnings=warnings,
         )
 

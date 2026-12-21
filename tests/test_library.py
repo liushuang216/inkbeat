@@ -57,7 +57,7 @@ class CameraTests(unittest.TestCase):
             with self.subTest(entry.id):
                 meta = entry.describe()
                 self.assertTrue(meta["avoid"] and meta["intent"] and meta["check"])
-                data = {"version": 1, "size": [180, 320], "shots": [meta["example"]]}
+                data = {"version": 1, "size": [180, 320], "shots": meta["shots"]}
                 project = ib.compile_project(data)
                 self.assertEqual(project.validate()["frames"], 96)
                 a = project(3.2)

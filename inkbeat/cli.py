@@ -36,7 +36,7 @@ def parser():
     p.add_argument("directory", type=Path)
     base = p.add_mutually_exclusive_group()
     base.add_argument("--template", choices=TEMPLATES, default=TEMPLATES[0])
-    base.add_argument("--use", help="Start with the exact shot in the catalog")
+    base.add_argument("--use", help="Start with a shot or transition pair from the catalog")
     p.add_argument("--camera", help="Camera ID for the first shot")
     p.add_argument("--composition", help="Composition ID for the first shot")
     for cmd, desc in [
@@ -111,7 +111,7 @@ def run(args, argv, inside_blender):
     if args.action == "init":
         data = template(args.template)
         if args.use:
-            data["shots"] = [lookup(args.use).example()]
+            data["shots"] = lookup(args.use).shots()
         for k in ["camera", "composition"]:
             if value := getattr(args, k):
                 data["shots"][0][k] = {"use": value}

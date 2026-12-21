@@ -13,7 +13,8 @@ Identify the subject, what the viewer should notice, the change in screen space 
 
 - For pressure or surprise, hold a subject's reference plane with `camera/dolly-zoom`. Include a recognizable background object at a different depth. Compare center, fill and background scale at start, midpoint and end. In an empty set a push or performance beat may read better.
 - To reveal a new side, try `camera/arc-in` or `camera/orbit`. Avoid an unmotivated reversal. Check that the foreground clears the subject. Pair `composition/thirds` with space in the gaze direction.
-- For an edit, select a shape, contact point or direction before picking the cut. Use [match_disc](../../../examples/match_cut.py) for a face-on circular handoff. Position and size continuity still need a separate velocity check.
+- For an edit, select a shape, contact point or direction before picking the cut. Run `inkbeat catalog transition/`. Choose `match-shape` for center and scale, `match-motion` for a moving point, `occlusion` for a foreground wipe or `whip-pan` for a directional sweep. Use the full `shots` pair from catalog JSON. Put `transition` on the incoming shot. Mark both subjects and compare `validate` edit errors against rendered frames. A rotating wheel needs a point on the rim to convey speed.
+- Start with `inkbeat init out/pair --use transition/match-motion` for one pair, or `--template montage` for [five shots with four edits](../../../inkbeat/projects/montage.json). A `stage` owns its camera and performance. Switch to the SDK to customize the set. Inspect the frames before, at and after each edit for stray silhouettes and ghosting.
 - Accent a phrase ending or contact, then preserve momentum. `rhythm/impact-hold` redistributes time within one shot. Review the speed of the remaining action. BPM and cue choices are supplied by the author.
 
 ## Choose a production route

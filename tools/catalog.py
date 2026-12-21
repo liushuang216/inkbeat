@@ -10,7 +10,7 @@ from inkbeat.rendering.review import check_movie
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def generate(render=False, verify=False):
+def generate(render=False, verify=False, prefix=""):
     rows = []
     md = [
         "# Inkbeat 手法目录",
@@ -29,8 +29,8 @@ def generate(render=False, verify=False):
         md.append(
             f"| [{item.title}]({out.relative_to(ROOT / 'docs')}) | `{item.id}` | {info['intent']} | {item.check} |"
         )
-        if render or verify:
-            project = compile_project(dict(version=1, size=[480, 270], shots=[info["example"]]))
+        if (render or verify) and item.id.startswith(prefix):
+            project = compile_project(dict(version=1, size=[480, 270], shots=info["shots"]))
             if render:
                 project.render(out)
             report = check_movie(project, out)
@@ -49,5 +49,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--render", action="store_true")
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--prefix", default="", help="Only render or verify matching IDs")
     args = parser.parse_args()
-    generate(args.render, args.verify)
+    generate(args.render, args.verify, args.prefix)

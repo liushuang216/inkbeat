@@ -1,5 +1,6 @@
 """A camera at az=-90 looks along +Y."""
 
+from copy import copy
 from math import cos, radians, sin
 
 import numpy as np
@@ -41,6 +42,30 @@ class Camera:
         self.view = np.eye(4)
         self.view[:3, :3] = self.axes.T
         self.view[:3, 3] = -self.axes.T @ self.eye
+
+    def with_pose(self, *, eye=None, axes=None, distance=None):
+        """Keep this projection while changing the camera-to-world pose."""
+        cam = copy(self)
+        if eye is not None:
+            cam.eye = np.asarray(eye, dtype=float)
+        if axes is not None:
+            cam.axes = np.asarray(axes, dtype=float)
+        if distance is not None:
+            cam.distance = distance
+        if (
+            cam.eye.shape != (3,)
+            or cam.axes.shape != (3, 3)
+            or not np.isfinite(cam.eye).all()
+            or not np.isfinite(cam.distance)
+            or cam.distance <= 0
+            or not np.allclose(cam.axes.T @ cam.axes, np.eye(3))
+            or np.linalg.det(cam.axes) < 0
+        ):
+            raise ValueError("Expected a finite camera with right-handed orthonormal axes")
+        cam.view = np.eye(4)
+        cam.view[:3, :3] = cam.axes.T
+        cam.view[:3, 3] = -cam.axes.T @ cam.eye
+        return cam
 
     def project(self, point):
         """Return (u, v, depth). Top left is (0, 0), depth is axial."""

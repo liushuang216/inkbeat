@@ -30,25 +30,57 @@ class Technique:
     avoid: str
     check: str
 
-    def describe(self):
+    def parameters(self):
         fields = {}
         for key, arg in signature(self.build).parameters.items():
             if key in _CONTEXT:
                 continue
-            fields[key] = {"type": "number", "default": arg.default, "unit": _UNITS[key]}
+            fields[key] = {
+                "type": "integer" if key in ("trim", "group", "direction") else "number",
+                "default": arg.default,
+                "unit": _UNITS[key],
+            }
+        return fields
+
+    def describe(self):
+        shots = self.shots()
         return dict(
             id=self.id,
             title=self.title,
             intent=self.build.__doc__,
             avoid=self.avoid,
             check=self.check,
-            parameters=fields,
-            example=self.example(),
+            parameters=self.parameters(),
+            example=shots[-1],
+            shots=shots,
             preview=f"docs/clips/{self.id.replace('/', '-')}.mp4",
             source=f"{self.build.__module__}.{self.build.__name__}",
         )
 
+    def shots(self):
+        if not self.id.startswith("transition/"):
+            return [self.example()]
+        from .projects.recipe import template
+
+        timeline = template("montage")["shots"]
+        idx = next(
+            (
+                i
+                for i, s in enumerate(timeline)
+                if s.get("transition", {}).get("use") == self.id
+            ),
+            None,
+        )
+        if not idx:
+            raise ValueError(f"Missing shot pair for {self.id} in montage.json")
+        a, b = timeline[idx - 1 : idx + 1]
+        a.pop("transition", None)
+        a["beats"] = b["beats"] = 4
+        return [a, b]
+
     def example(self):
+        if self.id.startswith("transition/"):
+            return self.shots()[1]
         category, name = self.id.split("/")
         shot = {"name": name, "beats": 8, "camera": {"use": "camera/still"}}
         if category == "rhythm":
@@ -57,7 +89,7 @@ class Technique:
         return shot
 
     def bind(self, options, **context):
-        schema = self.describe()["parameters"]
+        schema = self.parameters()
         for key, value in options.items():
             if key not in schema:
                 raise ValueError(f"{self.id} has no parameter {key!r}")
@@ -66,6 +98,10 @@ class Technique:
 
 
 _UNITS = {
+    "window": "beats",
+    "direction": "sign",
+    "group": "group ID",
+    "trim": "group ID",
     "lens": "mm",
     "end_lens": "mm",
     "az": "deg",

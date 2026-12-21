@@ -12,7 +12,7 @@ from ..mesh import Mesh
 from .observatory import observatory
 from .project import Project
 
-TEMPLATES = ("dolly-zoom", "reveal")
+TEMPLATES = ("dolly-zoom", "reveal", "montage")
 
 
 def template(name="dolly-zoom"):
@@ -33,10 +33,29 @@ def _fields(data, keys, required):
 
 
 def _shot(data, start, aspect, mesh):
-    _fields(data, "name beats camera composition motion rhythm", "name beats camera")
+    if isinstance(data, dict) and "stage" in data:
+        _fields(data, "name beats stage transition", "name beats stage")
+    else:
+        _fields(
+            data, "name beats camera composition motion rhythm transition", "name beats camera"
+        )
     if not isinstance(data["name"], str):
         raise ValueError("name must be a string")
     duration = number(data["beats"], "beats", positive=True)
+    edit = resolve("transition", data["transition"]) if "transition" in data else None
+    if "stage" in data:
+        from .journey import STAGES
+
+        if mesh is not None:
+            raise ValueError("The mesh replacement belongs to the observatory set only")
+        stage = data["stage"]
+        if not isinstance(stage, str) or stage not in STAGES:
+            raise ValueError(f"Unknown stage {stage!r}")
+
+        def take(beat):
+            return STAGES[stage]((beat - start) * 6 / duration, aspect)
+
+        return Shot(data["name"], start, take, edit)
     framing = resolve("composition", data.get("composition", {"use": "composition/center"}))
     path = resolve("camera", data["camera"], framing=framing, duration=duration)
     motion = resolve("motion", data["motion"], duration=duration) if "motion" in data else None
@@ -49,7 +68,7 @@ def _shot(data, start, aspect, mesh):
         cam = path(t, aspect=aspect, target=transform[:3, 3])
         return observatory(cam, start + t, transform, mesh)
 
-    return Shot(data["name"], start, build)
+    return Shot(data["name"], start, build, edit)
 
 
 def _model(root, filename):

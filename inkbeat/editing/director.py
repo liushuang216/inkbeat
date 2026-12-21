@@ -7,6 +7,7 @@ from math import isfinite
 from typing import Callable
 
 from ..core import Scene
+from .montage import Transition
 
 
 @dataclass(frozen=True)
@@ -16,8 +17,11 @@ class Shot:
     name: str
     start: float
     build: Callable[[float], Scene]
+    transition: Transition | None = None
 
     def __post_init__(self):
+        if self.transition is not None and not isinstance(self.transition, Transition):
+            raise ValueError("Use an Inkbeat transition on the incoming shot")
         if (
             not self.name.strip()
             or not isfinite(self.start)
@@ -39,15 +43,43 @@ class Director:
             raise ValueError("Shot names must be unique")
         self._shots = shots
         self._starts = tuple(s.start for s in shots)
+        if shots[0].transition is not None:
+            raise ValueError("A transition belongs to the incoming shot after the first")
+        self._edits = [[] for _ in shots]
+        for i, (left, right) in enumerate(pairwise(shots)):
+            edit = right.transition
+            if edit is None:
+                continue
+            occupied = left.transition.after if left.transition else 0
+            if right.start - left.start + 1e-10 < occupied + edit.before:
+                raise ValueError(f"{left.name}: transition windows overlap or exceed the shot")
+            apply = edit.bind(left.build, right.build, right.start, right.start - left.start)
+            if edit.before:
+                self._edits[i].append((right.start, apply, False))
+            self._edits[i + 1].append((right.start, apply, True))
 
     @property
     def shots(self):
         return self._shots
+
+    @property
+    def cut_beats(self):
+        """First beat owned by each incoming shot, in timeline order."""
+        return self._starts[1:]
 
     def at(self, beat: float) -> Shot:
         if not isfinite(beat) or beat < 0:
             raise ValueError("Use a nonnegative finite beat")
         return self._shots[bisect_right(self._starts, beat) - 1]
 
+    def sample(self, index, beat):
+        """Sample one side of an edit, including its exact limiting pose."""
+        scene = self.shots[index].build(beat)
+        for cut, apply, incoming in self._edits[index]:
+            scene = apply(scene, beat - cut, incoming)
+        return scene
+
     def __call__(self, beat: float) -> Scene:
-        return self.at(beat).build(beat)
+        if not isfinite(beat) or beat < 0:
+            raise ValueError("Use a nonnegative finite beat")
+        return self.sample(bisect_right(self._starts, beat) - 1, beat)
