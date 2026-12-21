@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "size": [960, 540],
+  "bpm": 120,
+  "fps": 24,
+  "shots": [
+    {
+      "name": "approach",
+      "beats": 6,
+      "composition": {"use": "composition/wide", "fill": 0.33},
+      "camera": {"use": "camera/arc-in", "lens": 35, "az": -129, "degrees": 39, "el": 0, "end_fill": 0.52}
+    },
+    {
+      "name": "discovery",
+      "beats": 6,
+      "camera": {"use": "camera/dolly-zoom", "lens": 35, "end_lens": 85}
+    },
+    {
+      "name": "release",
+      "beats": 4,
+      "camera": {"use": "camera/dolly-out", "lens": 85, "end_fill": 0.36},
+      "rhythm": {"use": "rhythm/impact-hold", "at": 0, "hold": 0.125}
+    }
+  ]
+}

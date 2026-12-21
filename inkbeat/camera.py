@@ -1,64 +1,43 @@
-"""A camera at az=-90 looks along +Y."""
+"""Compatibility import for the projection model."""
 
-from math import cos, radians, sin
+from .cinematography import Camera
+from .cinematography.camera import (
+    Move,
+    Target,
+    arc_in,
+    crane_up,
+    dolly_in,
+    dolly_out,
+    dolly_zoom,
+    dutch_angle,
+    flyover,
+    handheld,
+    orbit,
+    pedestal,
+    roll,
+    still,
+    truck,
+    whip_pan,
+    zoom,
+)
 
-import numpy as np
-
-from .animation import rotate
-from .transitions import match_disc
-
-
-class Camera:
-    """Orbit a target while holding it at a normalized screen anchor."""
-
-    def __init__(
-        self,
-        target=(0, 0, 0),
-        span=6,
-        az=-90,
-        el=0,
-        roll=0,
-        lens=38,
-        anchor=(0.5, 0.5),
-        aspect=16 / 9,
-    ):
-        if (
-            min(span, lens, aspect) <= 0
-            or not np.isfinite([span, lens, aspect, az, el, roll, *anchor, *target]).all()
-        ):
-            raise ValueError("Use a finite camera and positive span, lens and aspect")
-        self.aspect, self.lens = aspect, lens
-        a, e = radians(az), radians(el)
-        back = np.array([cos(a) * cos(e), sin(a) * cos(e), sin(e)])
-        side = np.array([-sin(a), cos(a), 0])
-        self.axes = np.column_stack((side, np.cross(back, side), back)) @ rotate(z=roll)[:3, :3]
-        u, v = anchor
-        self.distance = span * lens / 36
-        self.eye = np.asarray(target) + self.axes @ [
-            span * (0.5 - u),
-            span * (v - 0.5) / aspect,
-            self.distance,
-        ]
-        self.view = np.eye(4)
-        self.view[:3, :3] = self.axes.T
-        self.view[:3, 3] = -self.axes.T @ self.eye
-
-    def project(self, point):
-        """Return (u, v, depth). Top left is (0, 0), depth is axial."""
-        x, y, z = self.axes.T @ (np.asarray(point) - self.eye)
-        if z >= 0:
-            raise ValueError("Point is behind the camera")
-        q = self.lens / (-36 * z)
-        return np.array([0.5 + x * q, 0.5 - y * q * self.aspect, -z])
-
-    def unproject(self, u, v, depth=None):
-        """Place a point at a chosen screen location on a camera-facing plane."""
-        depth = self.distance if depth is None else depth
-        if depth <= 0:
-            raise ValueError("Depth must be positive")
-        span = 36 * depth / self.lens
-        return self.eye + self.axes @ [(u - 0.5) * span, (0.5 - v) * span / self.aspect, -depth]
-
-    def match(self, previous, point, radius, depth=None):
-        """Match the image position and size of a camera-facing disc."""
-        return match_disc(previous, self, point, radius, depth)
+__all__ = [
+    "Camera",
+    "dolly_zoom",
+    "still",
+    "orbit",
+    "dolly_in",
+    "dolly_out",
+    "arc_in",
+    "crane_up",
+    "flyover",
+    "roll",
+    "dutch_angle",
+    "truck",
+    "pedestal",
+    "zoom",
+    "whip_pan",
+    "handheld",
+    "Target",
+    "Move",
+]

@@ -91,8 +91,8 @@ class SilhouetteRenderer:
         self.pen, self.near = pen, near
         self.aspect = width / height
 
-    def render(self, scene: Scene) -> np.ndarray:
-        """Return a grayscale uint8 array (height, width)."""
+    def visibility(self, scene: Scene):
+        """Return (reciprocal axial depth, group IDs) at supersampled resolution."""
         if not np.isclose(self.aspect, scene.camera.aspect):
             raise ValueError("Camera aspect must match renderer.width / renderer.height")
         lib = _native()
@@ -127,6 +127,14 @@ class SilhouetteRenderer:
             )
             if code:
                 raise RuntimeError(f"Geometry failed rasterization (error {code})")
+        return depth, labels
+
+    def render(self, scene: Scene) -> np.ndarray:
+        """Return a grayscale uint8 array (height, width)."""
+        depth, labels = self.visibility(scene)
+        h, w = labels.shape
+        lib = _native()
+        ss = self.ss
         out = np.empty((self.height, self.width), np.uint8)
         rules, colors = _tables(scene.lines, scene.paper)
         pen = self.pen * ss if scene.lines else 0.0

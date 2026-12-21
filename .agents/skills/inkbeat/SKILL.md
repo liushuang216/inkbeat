@@ -1,30 +1,33 @@
 ---
 name: inkbeat
-description: "Use for creating, editing or reviewing Inkbeat 3D animation in this checkout. Covers beat-timed shots, camera moves, match cuts, silhouette seams, Blender Workbench color previews and FFmpeg export. 适用于 Inkbeat 三维动画、运镜、剪影留白和卡拍转场。"
+description: "Plan, create, revise and review programmable cinematography with Inkbeat. Use for selecting camera techniques by intent, composing 3D framing and beat-timed animation, matching transitions, adding editable Blender camera keys or rendering and checking films. 适用于 Inkbeat 镜头编排、希区柯克变焦、构图、动作、卡拍和审片。"
 ---
 
 # Inkbeat
 
-Work from the checkout containing `pyproject.toml`, `inkbeat/` and `examples/`. For a request about planning or review only, stay within that scope. Use the project's Python environment or prefix the Python commands below with `uv run`.
+Work in the checkout containing `pyproject.toml`, `inkbeat/` and `examples/`. Use its Python environment. If the request is for a proposal or critique, stay at that stage.
 
-## Choose a starting point
+## Pick the smallest useful shot
 
-- For a new shot, start with [the minimal example](../../../examples/basic.py). For a musical loop, see [the orrery](../../../examples/orrery.py). Build geometry once and reuse it. Return a fresh `Scene` for each sample.
-- For an edit around a handoff, inspect [the two-shot example](../../../examples/match_cut.py). `Director.at(beat)` identifies the shot owning that instant. Callbacks receive absolute beats. The new shot owns the exact boundary. Use a local offset only for motions relative to the cut.
-- For a mesh snapshot or animated sequence from Blender, follow [the Blender guide](../../../docs/blender.md). For renderer changes, use [the architecture guide](../../../docs/architecture.md).
+Identify the subject, what the viewer should notice, the change in screen space and the musical cue. Choose a still camera if movement would hide the action. Run `inkbeat catalog 关键词` or `inkbeat catalog camera/`, then `inkbeat catalog camera/dolly-zoom --json` for one relevant technique. Read its intent, units, avoidance notes, checks, example and preview path. Use the [catalog](../../../docs/catalog.md) for browsing. Check actual availability before promising a technique.
 
-## Compose the motion
+- For pressure or surprise, hold a subject's reference plane with `camera/dolly-zoom`. Include a recognizable background object at a different depth. Compare center, fill and background scale at start, midpoint and end. In an empty set a push or performance beat may read better.
+- To reveal a new side, try `camera/arc-in` or `camera/orbit`. Avoid an unmotivated reversal. Check that the foreground clears the subject. Pair `composition/thirds` with space in the gaze direction.
+- For an edit, select a shape, contact point or direction before picking the cut. Use [match_disc](../../../examples/match_cut.py) for a face-on circular handoff. Position and size continuity still need a separate velocity check.
+- Accent a phrase ending or contact, then preserve momentum. `rhythm/impact-hold` redistributes time within one shot. Review the speed of the remaining action. BPM and cue choices are supplied by the author.
 
-1. Establish aspect, FPS, BPM and cue times. Use `Clock.frame(beat)` on absolute beats. The soundtrack starts at zero. Choose salient beats or lyric endings for accents and preserve continuous movement between them. Beat detection is not built in.
-2. Work in Z-up coordinates and degrees. Transform matrices act right to left. Keep `Camera.aspect` equal to width / height. `anchor` uses top-left screen coordinates. For a disc handoff, use `match_disc(old, new, center, radius)`, then inspect incoming and outgoing velocity separately.
-3. Use `Renderer` for silhouettes. Start with merged black shapes. Add `lines=[(back, front)]` selectively to separate overlapping groups. `paper` still writes depth. For Workbench, pass group colors to the renderer and run [the background script](../../../examples/workbench.py) inside Blender. Use a new output path for variants.
+## Choose a production route
 
-## Check the result
+- For a quick experiment, use `inkbeat init out/study --use camera/dolly-zoom`. Edit the v1 JSON or use `--template reveal` for three continuous moves. Run `inkbeat schema` for structural constraints. The built-in set accepts one replacement mesh. See [the guide](../../../docs/guide.md).
+- For a custom stage, write Python. Start with [lens_study](../../../examples/lens_study.py) or [reveal](../../../examples/reveal.py). Reuse geometry. `Director` passes absolute beats, `Move` receives local beats. A cut belongs to the new shot. Keep camera aspect equal to output width divided by height. In a silhouette start with merged forms, then add only useful directed seams.
+- For a native Blender asset, follow [the Blender guide](../../../docs/blender.md). Measure the subject, bake a new camera and save a separate file when requested. For quick RGB previews choose CPU poster or Workbench. Use a compatible backend, style and quality from the guide.
 
-For a smoke test, run `python -m examples.orrery --width 320 --out out/check.mp4`. For actual work render the requested shot, not just the smoke test. Inspect contact frames and the frames before and after cuts. Check the delivered file with:
+## Review before delivery
 
 ```sh
-ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames,duration -of compact out/check.mp4
+inkbeat validate out/study
+inkbeat render out/study --preset draft -o out/study/draft.mp4
+inkbeat check out/study out/study/draft.mp4
 ```
 
-Compare the video count to `clock.frame(beats)` and verify audio if requested. For engine edits run `python -m unittest discover -s tests -v`. Use the Blender checks in the guide when changing Workbench. Report which backend was actually tested and where the preview is saved.
+Use the actual project and a fresh output path. For a trusted script declaring a module-level `project`, use `--python film.py` in place of the JSON path. This executes code even during validation. For custom SDK projects call `project.validate()`, `project.render(...)` and `inkbeat.rendering.review.check_movie(project, path)`. Review the exported movie at playback speed and sample both sides of each cut. Projection checks cover a reference plane. Inspect real silhouettes, occlusion, performance, audio and transitions separately. Keep the accepted timing and visual choices when revising a section. Deliver the playable result with its editable recipe or source, tested backend and outstanding limitations.

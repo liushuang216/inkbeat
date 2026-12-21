@@ -4,13 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inkbeat"
-version = "0.2.0.dev0"
-description = "Beat-driven 3D animation with programmable cameras and pluggable renderers"
+version = "0.2.0.dev1"
+description = "Programmable cinematography and animation toolkit for developers and AI agents"
 readme = "README.md"
 license = "LicenseRef-MITNC-1.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]
+
+[project.scripts]
+inkbeat = "inkbeat.cli:main"
 
 [project.optional-dependencies]
 dev = ["ruff>=0.9"]
@@ -21,6 +24,7 @@ namespaces = false
 
 [tool.setuptools.package-data]
 "inkbeat.renderers" = ["*.cpp"]
+"inkbeat.projects" = ["*.json"]
 
 [tool.ruff]
 line-length = 96

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkbeat · 影像手法库</title>
+<style>
+:root{--paper:#f8f8f4;--ink:#1b2428;--muted:#59646c;--line:#dce0dd;--teal:#046b62;--accent:#bcf2df;--type:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4vw 42px;max-width:1600px;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft Yahei",sans-serif}
+button,a,input{font:inherit;color:inherit}
+button{background:none;cursor:pointer;border:0;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+header,nav,.bar,.actions,.entry,.brand,.row{display:flex;align-items:center}
+header,.bar,.row{justify-content:space-between;gap:10px}
+header{height:82px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.brand{font-size:25px;font-weight:780;letter-spacing:-1px;gap:11px}
+.brand span{font:600 15px system-ui;letter-spacing:1px;border-left:1px solid #bec5c1;padding-left:17px;margin-left:6px}
+.small,code,.counter{font:12px/1.5 var(--type);color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,29%);gap:3.4vw}
+video{display:block;width:100%;aspect-ratio:16/9;background:#101834;border-radius:12px;object-fit:cover}
+section{min-width:0}
+.bar{margin-top:22px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(24px,2.4vw,38px);letter-spacing:-.6px;line-height:1.35}
+#key{color:var(--teal);font:13px var(--type);display:block;margin-bottom:6px}
+#hint{font-size:17px;margin:12px 0 18px}
+#save{padding:10px 16px;background:#172927;color:#fff;text-decoration:none;font-size:14px;border-radius:8px}
+#save:hover{background:var(--teal)}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-block:1px solid var(--line);padding:17px 0}
+b{display:block;font-size:13px;color:var(--teal);margin-bottom:3px}
+#params{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+code{background:#e9ede9;color:#384543;padding:5px 8px;border-radius:5px}
+.row{margin-bottom:16px}
+.actions{gap:6px}
+.actions button{border:1px solid #ccd3cf;width:36px;height:34px;border-radius:7px;font-size:20px}
+.actions button:hover{background:var(--accent)}
+.counter{margin-right:6px}
+strong{font-size:19px;letter-spacing:.5px}
+input{width:100%;border:1px solid #cdd3d0;border-radius:8px;background:white;padding:10px 14px;font-size:14px}
+nav{gap:6px;margin:15px 0 12px;flex-wrap:wrap}
+nav button{border-radius:16px;padding:4px 10px;font-size:13px}
+nav button[aria-pressed=true]{background:var(--ink);color:white}
+#list{overflow:auto;max-height:min(68vh,750px);scrollbar-width:thin;padding-right:6px}
+.entry{width:100%;text-align:left;padding:11px 13px;gap:16px;border-bottom:1px solid var(--line)}
+.entry:hover{background:#e9ede9}
+.entry[aria-current=true]{background:var(--accent);border-radius:8px;border-color:transparent}
+.entry span:first-child{font:12px var(--type);color:var(--muted)}
+.entry span:last-child{margin-left:auto;color:var(--teal)}
+.entry small{display:block;font:12px/1.55 var(--type);color:var(--muted)}
+@media(max-width:880px){main{grid-template-columns:100%}header{height:68px;margin-bottom:17px}.notes{gap:12px}.small{display:none}aside{margin-top:20px}#list{max-height:50vh}}
+</style>
+<header>
+<div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#152824" rx="9"/><path d="M9 26L14 10M16 26L21 10M23 26L28 10" stroke="#b7f7e1" stroke-width="3.5"/><circle cx="26" cy="11" r="4" fill="#ff805c"/></svg>Inkbeat<span>影像手法库</span></div>
+<span class="small">120 BPM &nbsp; / &nbsp; 24 FPS &nbsp; / &nbsp; 8 BEATS</span>
+</header>
+<main>
+<section>
+<video controls muted loop playsinline aria-label="所选手法的四秒动画预览"></video>
+<div class="bar"><div><span id="key"></span><h1></h1></div><a id="save" download="shot.json">↓　下载镜头 JSON</a></div>
+<p id="hint"></p>
+<div class="notes"><div><b>慎用场景</b><span id="avoid"></span></div><div><b>审片要点</b><span id="check"></span></div></div>
+<div id="params"></div>
+</section>
+<aside>
+<div class="row"><strong>选择手法</strong><div class="actions"><span class="counter"></span><button id="prev" aria-label="上一条">←</button><button id="next" aria-label="下一条">→</button></div></div>
+<input type="search" placeholder="搜索手法、用途或 ID" aria-label="搜索手法、用途或 ID">
+<nav aria-label="分类"></nav>
+<div id="list"></div>
+</aside>
+</main>
+<script>
+const all=/*CATALOG*/[];
+const $=s=>document.querySelector(s);
+const set=(s,v)=>$(s).textContent=v;
+const categories={all:"全部",camera:"摄影",composition:"构图",motion:"动作",rhythm:"节奏"};
+let current=all.find(i=>i.id===location.hash.slice(1))||all.find(i=>i.id==="camera/dolly-zoom");
+let category="all",shown=all;
+function display(item){
+  current=item;
+  const player=$("video");
+  player.src=item.preview.replace(/^docs\//,"");
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)player.play().catch(()=>{});
+  set("#key",item.id);set("h1",item.title);set("#hint",item.intent);
+  set("#avoid",item.avoid);set("#check",item.check);
+  const data={version:1,size:[960,540],fps:24,bpm:120,shots:[item.example]};
+  $("#save").href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2));
+  $("#params").replaceChildren(...Object.entries(item.parameters).map(([key,v])=>{
+    const el=document.createElement("code");el.textContent=key+" = "+Number(v.default.toFixed(4))+" "+v.unit;return el;
+  }));
+  document.querySelectorAll(".entry").forEach(b=>b.setAttribute("aria-current",b.dataset.id===current.id));
+  set(".counter",shown.includes(item)?(shown.indexOf(item)+1)+" / "+shown.length:"— / "+shown.length);
+}
+function filter(){
+  const q=$("input").value.trim().toLowerCase();
+  shown=all.filter(i=>(category==="all"||i.id.startsWith(category+"/"))&&[i.id,i.title,i.intent,i.check,i.avoid].join(" ").toLowerCase().includes(q));
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.key===category));
+  $("#list").replaceChildren(...shown.map((item,n)=>{
+    const b=document.createElement("button");b.className="entry";b.dataset.id=item.id;
+    const order=document.createElement("span");order.textContent=String(n+1).padStart(2,"0");
+    const desc=document.createElement("span");desc.textContent=item.title;
+    const tag=document.createElement("small");tag.textContent=item.id;desc.append(tag);
+    const arrow=document.createElement("span");arrow.textContent="↗";b.append(order,desc,arrow);
+    b.onclick=()=>display(item);return b;
+  }));
+  if(!shown.length){set("#list","没有匹配的手法，试试其他关键词。");set(".counter","0 / 0");return}
+  display(shown.includes(current)?current:shown[0]);
+}
+for (const [key,title] of Object.entries(categories)){
+  const b=document.createElement("button");b.textContent=title;b.dataset.key=key;
+  b.onclick=()=>{category=key;filter()};$("nav").append(b);
+}
+function step(by){
+  if(!shown.length)return;
+  display(shown[(shown.indexOf(current)+by+shown.length)%shown.length]);
+  $(".entry[aria-current=true]").scrollIntoView({block:"nearest"});
+}
+$("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);$("input").oninput=filter;
+filter();
+</script>
+</html>

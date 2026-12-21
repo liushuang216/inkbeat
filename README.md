@@ -1,126 +1,97 @@
 # Inkbeat
 
-[MITNC-1.0 · MIT + NO CLAUDE](LICENSE) · 源码可用（Source Available）
+**Programmable Cinematography & Animation Toolkit**
 
-用 Python 按节拍编排三维动画。写一次镜头函数，即可选择 CPU 黑白剪影或 Blender Workbench 彩色预演，最后用 FFmpeg 导出 MP4。
+给开发者和 AI Agent 的可编程影视创作工具库。选一个拍摄手法，告诉它拍谁、放在画面哪里、用几拍完成。用 Python 组合机位、动作、转场和节奏，再用同一份编排输出不同风格，或把运镜交给 Blender 继续精修。
 
-[快速开始](#先跑一遍) · [模块与开发验证](docs/architecture.md) · [Agent Skill](.agents/skills/inkbeat/SKILL.md) · [Roadmap](ROADMAP.md)
+[浏览 28 个手法](docs/catalog.md) · [入门与参数](docs/guide.md) · [Blender](docs/blender.md) · [Agent Skill](.agents/skills/inkbeat/SKILL.md) · [架构](docs/architecture.md) · [Roadmap](ROADMAP.md)
 
-[![同一时刻的剪影、平涂、Studio 和 MatCap](docs/backends.jpg)](docs/backends.mp4)
+[![三个镜头左起分别为希区柯克变焦、定机变焦、推镜](docs/lenses.gif)](docs/lenses.mp4)
 
-**[播放四格对照样片](docs/backends.mp4)** · 4 秒，120 BPM。左上为剪影，右上为平涂，左下为 Studio，右下为 MatCap。四格共用[星轨仪镜头](examples/orrery.py)和拍位。参阅 [Blender 运行说明](docs/blender.md) 可在本地复现。
+**[播放三镜对照](docs/lenses.mp4)**　同一个星盘，三个镜头都从 35 mm 开始。左边星盘的基准圆保持大小，远山和太阳靠近。中间镜头站在原地变焦。右边摄影机向前走，星盘最终和中间一样大，背景的比例却不同。
 
-[![星轨仪，月牙前后穿行的行星](docs/orrery.gif)](docs/orrery.mp4)
+## 先看，再动手
 
-**星轨仪** · 8 拍 · 120 BPM · [带声音的 720p / 60 fps 版本](docs/orrery.mp4) · [镜头源码](examples/orrery.py)
+在本地用浏览器打开 [docs/gallery.html](docs/gallery.html)，保留旁边的 `clips/`。可以搜索“压迫”“留白”“环绕”，播放 4 秒预览、查看参数和下载 `shot.json`。GitHub 网页上用[手法目录](docs/catalog.md)直接点开视频。
 
-行星绕着月牙运动，摄影机也沿弧线移动。每一拍强调星芒和音符，轨道运动保持连续。示例几何、动作和钟声都由仓库里的代码生成。
+从仓库安装需要 Python 3.10+ 和 NumPy。CPU 出片需要 C++17 编译器和带 libx264 的 FFmpeg，审片还需要 ffprobe。macOS 可使用 Xcode Command Line Tools 和 Homebrew 的 ffmpeg。常规安装无需 Blender、Node、模型服务或 API 密钥。
 
-## 先跑一遍
-
-需要 Python 3.10+、C++17 编译器和带 libx264、AAC 的 FFmpeg。核心 Python 依赖只有 NumPy。默认剪影在 CPU 上运行，彩色预演需要 Blender 和图形设备。已在 Apple Silicon、Python 3.12、Apple Clang 和 Blender 5.3.1 上验证。
-
-macOS 可用 `xcode-select --install` 和 `brew install ffmpeg` 补齐工具。Linux 可使用 g++ 和 FFmpeg，目前未实机验证。
-
-```bash
-gh repo clone liushuang216/inkbeat
-cd inkbeat
+```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
-python -m examples.orrery
+inkbeat doctor
+inkbeat catalog camera/dolly-zoom
+inkbeat init out/first --use camera/dolly-zoom
+inkbeat validate out/first
+inkbeat render out/first -o out/first/preview.mp4
+inkbeat check out/first out/first/preview.mp4
 ```
 
-用已登录的 GitHub CLI 克隆私有库。已在仓库内时从创建虚拟环境开始。用 uv 也可以直接在仓库根目录运行 `uv run python -m examples.orrery`。
+打开 `out/first/preview.mp4`。第一次 CPU 渲染会编译并缓存[光栅化代码](inkbeat/renderers/raster.cpp)。`CXX` 指定编译器，`INKBEAT_CACHE` 可改写默认缓存目录 `~/.cache/inkbeat`。`init` 拒绝覆盖已有配置。成功导出会替换同名 MP4。
 
-打开 **`out/orrery.mp4`**。首次渲染会将 [raster.cpp](inkbeat/renderers/raster.cpp) 编译到 `~/.cache/inkbeat`，后续复用本机缓存。可通过 `CXX` 指定编译器路径，通过 `INKBEAT_CACHE` 指定自己的可写缓存目录。每次成功导出会替换同名 MP4。
+试着把 `out/first/shot.json` 里的 `end_lens` 改成 `24` 再渲染，观察远景向相反方向变化。将 `size` 改成 `[540, 960]` 可以试竖屏。`fill` 指主体参考直径占画面短边的比例。
 
-| 想看什么 | 在仓库根目录执行 | 输出 |
-| --- | --- | --- |
-| 最短的双球示例 | `python -m examples.basic` | `out/basic.mp4`，无声 |
-| 星轨仪原画质 | `python -m examples.orrery --width 1280 --fps 60 --samples 2` | `out/orrery.mp4` |
-| 关掉遮挡留白 | `python -m examples.orrery --no-lines --out out/solid.mp4` | `out/solid.mp4` |
-| 钟摆变日出 | `python -m examples.match_cut` | `out/match.mp4` |
-| 换自己的音乐 | `python -m examples.orrery --audio music.wav --bpm 138 --out out/music.mp4` | `out/music.mp4` |
+## 一次编排，多种呈现
 
-音频从开头播放，素材的第一拍应放在第 0 秒。BPM 由你指定，音频原速播放，超出画面的部分截断，较短时补静音。变速歌曲或弱起可在镜头函数里自己映射时间。只想看画面可以加 `--silent`。用 `--help` 查看星轨仪的全部选项。
+[![星盘从山谷上方出现，弧线推进接变焦，再拉远](docs/reveal.jpg)](docs/reveal.mp4)
 
-## 在 Agent 中使用
+**[播放《星盘》带声样片](docs/reveal.mp4)**　16 拍，8 秒。[三段机位](inkbeat/projects/reveal.json)依次用 6 拍弧线推进、6 拍希区柯克变焦、4 拍短暂停顿和拉远。两个交接点的相机、焦距和物体位置连续。[声音与导出脚本](examples/reveal.py)用合成钟声标注乐句。
 
-项目内置 [Inkbeat Skill](.agents/skills/inkbeat/SKILL.md)。在支持项目 Skill 的客户端打开仓库后，可以用下面的请求开始。其他 Agent 可以直接读取这个文件。
+```sh
+inkbeat init out/film --template reveal
+inkbeat render out/film --style dawn --preset draft -o out/dawn.mp4
+inkbeat render out/film --style silhouette --preset preview -o out/ink.mp4
+inkbeat render out/film --backend workbench --light studio -o out/studio.mp4
+python -m examples.reveal
+```
 
-> 用 $inkbeat 把钟摆变日出示例的山脊留白减细，保持第 4 拍交接。另存预览，检查切点前后各两帧。
+前两条渲染命令用 CPU。第三条需要可用的 Blender 和图形设备。最后一条生成带声音的 `out/reveal.mp4`。CLI 默认静音，可加 `--audio music.wav`。
 
-## 写第一个镜头
-
-把下面内容保存成 `my_shot.py`，运行 `python my_shot.py`。这是 [basic.py](examples/basic.py) 的核心。
+## 在自己的三维场景里使用
 
 ```python
-from inkbeat import Camera, Clock, Renderer, Scene, move, rotate, scale, sphere, video
+from inkbeat import Project, Scene, Target, camera, composition, move, sphere, scale
 
+hero = Target(center=(0, 0, 0), diameter=2)
+path = camera.dolly_zoom(hero, duration=8, lens=35, end_lens=85,
+                         framing=composition.center(fill=0.52))
 ball = sphere()
 
 def shot(beat):
-    scene = Scene(Camera(az=-90 + 9 * beat, el=12), lines=[(1, 2)])
-    scene.add(ball)
-    orbit = rotate(z=90 * beat) @ move(1.48, 0, 0)
-    scene.add(ball, orbit @ scale(0.35), group=2)
+    scene = Scene(path(beat), subject=hero)
+    scene.add(ball, group=1)
+    scene.add(ball, move(3, 7, 1) @ scale(0.8), group=2)
     return scene
 
-video("out/basic.mp4", Renderer(pen=3), shot, beats=8, clock=Clock(bpm=120))
+film = Project(shot, beats=8)
+film.render("out/my-shot.mp4", style="poster")
 ```
 
-- **时间**用拍表示。120 BPM 时 8 拍是 4 秒。每帧按绝对时间求小数拍，轨道每拍转 90°，相机每拍转 9°。改为 `rotate(z=45 * beat)`，小球就会在 8 拍内绕一圈。
-- **空间**采用 Z 轴向上，默认相机从负 Y 看向原点。矩阵从右向左作用。这里先缩放小球，再移到轨道上，最后绕世界原点旋转。
-- **构图**用 `Camera(span=6, az=-90, el=0, roll=0, lens=38, anchor=(.5,.5))` 控制。角度用度数，`span` 是目标平面的可见宽度，`lens` 对应 36 mm 画幅宽度下的焦距。设置 `anchor=(.33,.5)` 可把目标放在画面左三分之一处。
-- **质量**用 `Renderer(1280, 720, ss=2, pen=3)` 控制。每个像素取 2×2 个空间样本，白边约 3 像素。给 `video` 传 `samples=2` 可增加时间采样，用于高速动作。输出视频的宽高必须是偶数。竖屏需同步指定 `Camera(aspect=9/16)` 与 `Renderer(540, 960)`。
+`path(beat)` 返回真正的透视相机。`duration` 以拍为单位。默认 120 BPM、24 fps。改变 `end_lens` 时保持的是主体中心所在平面的投影尺度。厚物体、遮挡和非正面轮廓仍需审片。[对照示例](examples/lens_study.py)展示如何给同一个场景更换拍法。
 
-## 让黑色物体在重叠时仍然可读
+把脚本里的成片对象命名为 `project`，可通过 CLI 运行自己写的场景。仅对可信脚本使用 `--python`，它会执行文件顶层代码。
 
-![同一帧，左边是纯黑剪影，右边只给前球遮挡后球的部分留白](docs/lines.png)
-
-左边的两球连成一块。右边加了 `lines=[(1, 2)]`，白线只落在被 2 组遮住的 1 组边缘。两球分开后，线会消失。渲染器先用深度缓冲找出每个采样点最近的三角形，再检查相邻可见分组和深度，因此调换提交顺序也能保持前后关系。
-
-- `group=1..255` 是物体分组，0 留给背景。相同分组会自然合并。
-- `lines=[(1, 2), (2, 1)]` 表示前后关系交换时，两种方向都允许留白。细配件可以直接与主体同组。
-- `paper=[4]` 让 4 组显示为纸色，同时保留遮挡。星轨仪用它从圆面中切出月牙。设置 `invert=True` 反转整个场景。
-
-## 在同一拍，换掉整个场景
-
-[![钟摆变成山间太阳](docs/match.gif)](docs/match.mp4)
-
-**钟摆与日出** · [带声音的短片](docs/match.mp4) · [镜头源码](examples/match_cut.py)
-
-在 `beat=4`，第一台相机拍到的摆锤变成第二台相机里的太阳。两边都使用正对各自镜头的圆片。把摆锤的世界坐标和半径交给新相机即可求出太阳的起始位置和半径。
-
-```python
-new_center, new_radius = new_camera.match(old_camera, old_center, old_radius)
+```sh
+inkbeat validate --python examples/lens_study.py
+inkbeat render --python examples/lens_study.py -o out/study.mp4
+inkbeat check --python examples/lens_study.py out/study.mp4
 ```
 
-这个计算会保留圆心的屏幕位置和投影半径。两个镜头的长宽比需要一致。任意立体物体还要匹配朝向、轮廓和速度。示例通过收起吊线、把刻度移出画面、再拉开前后景来完成交接。测试会把两边交接时刻的灰度帧逐像素对比。
+## 选择工作流
 
-## 将多个镜头交给 Director
+| 你手上有什么 | 从哪里开始 |
+| --- | --- |
+| 一个拍摄想法 | [离线手法库](docs/gallery.html)、`inkbeat catalog 环绕`、`inkbeat init` |
+| 自己的动作与场景 | [Python SDK](docs/guide.md)、[镜头交接示例](examples/match_cut.py)、[星轨仪](examples/orrery.py) |
+| 已经做好的 Blender 工程 | [直接给物体绑定新机位并另存副本](docs/blender.md)，或导出网格给 CPU |
+| 对 Agent 的创意要求 | [项目 Skill](.agents/skills/inkbeat/SKILL.md) 按意图检索预设，编排、渲染、检查 |
+| 希望增加新手法或后端 | [贡献指南](CONTRIBUTING.md)、[模块边界](docs/architecture.md)、[设计参考](docs/references.md) |
 
-```python
-from examples.match_cut import swing, sunrise
-from inkbeat import Director, Renderer, Shot, video
+[钟摆转日出](docs/match.mp4) · [星轨仪](docs/orrery.mp4) · [四种外观对照](docs/backends.mp4)
 
-film = Director(Shot("pendulum", 0, swing), Shot("sunrise", 4, sunrise))
-assert film.at(4).name == "sunrise"
-video("out/two-shots.mp4", Renderer(), film, beats=8)
-```
+## 范围与许可
 
-镜头函数收到的是全片绝对拍位。第 4 拍属于第二镜，函数收到的仍然是 4。可以通过 `film(4.5)` 单独取景。原有的单镜头函数与 `Renderer()` 用法继续支持。
+当前是开发版。JSON 提供星盘布景和可替换的单个网格，自定义世界使用 Python 或 Blender。音乐使用明确的 BPM 和手工拍位。自动识别乐句、通用骨骼表演和原生 Cycles 成片管线见 [Roadmap](ROADMAP.md)。
 
-## 再往下做
-
-- [动画编排和剪影渲染分别改哪里](docs/architecture.md)
-- [导入 Blender 的模型和动作](docs/blender.md) · [导出脚本](tools/export_blender.py) · [转台示例](examples/turntable.py)
-- [动画](inkbeat/animation.py) · [相机](inkbeat/camera.py) · [节拍](inkbeat/timeline.py) · [基础几何](inkbeat/mesh.py) · [后端接口](inkbeat/renderers/__init__.py) · [视频输出](inkbeat/video.py)
-- 要按拍设置镜头关键帧，可在 `shot(beat)` 里写 `az, span = track(beat, [(0,-90,7), (3,-30,5), (8,20,8)])`，然后把两个值传入 `Camera`。从 `inkbeat` 导入 `track`，它使用三次插值，区间外保持首尾值。
-- 只需要单帧时，`Renderer().render(shot(2.5))` 会返回形状为 `(height, width)` 的 uint8 灰度数组。批量渲染直接向 FFmpeg 传帧，无需落盘图像序列。
-- 在仓库根目录运行 `python -m unittest discover -s tests -v`。视频测试需要 ffprobe。用 `sh tools/previews.sh` 可重建剪影预览，会写入 `docs/`。四格对照另用 `sh tools/compare.sh` 生成到 `out/comparison/`。
-
-### 适用范围
-
-Inkbeat 适合反复调整机位、空间遮挡和音乐节奏。当前支持不透明三角网格、指定 BPM、手工编排和单音轨。分段缓存、自动节拍检测、骨骼绑定及完整材质管线仍在[规划](ROADMAP.md)中。仓库只包含通用代码和原创演示，未打包原片工程、角色模型或歌曲。
+源码可用，采用 [MITNC-1.0 · MIT + NO CLAUDE](LICENSE)。示例几何和声音由仓库脚本生成。引入自己的音乐、模型和贴图时，请核对相应授权。

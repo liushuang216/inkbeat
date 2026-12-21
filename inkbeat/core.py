@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from .camera import Camera
+from .cinematography.projection import Camera
 from .mesh import Mesh
 
 
@@ -23,8 +23,9 @@ def _group(g):
 class Scene:
     """A fresh draw list per frame. Meshes can be shared across all frames."""
 
-    def __init__(self, camera=None, *, lines=(), paper=(), invert=False):
+    def __init__(self, camera=None, *, lines=(), paper=(), invert=False, subject=None):
         self.camera = Camera() if camera is None else camera
+        self.subject = subject
         self.invert = invert
         self._items: list[Instance] = []
         self.lines = tuple((_group(b), _group(f)) for b, f in lines)

@@ -16,13 +16,18 @@ class WorkbenchRenderer:
 
     pixel_format = "rgb24"
 
-    def __init__(self, width=960, height=540, *, light="STUDIO", palette=None, near=0.01):
+    def __init__(
+        self, width=960, height=540, *, light="STUDIO", palette=None, near=0.01, aa="8"
+    ):
         if not all(isinstance(n, int) and 4 <= n <= 65536 for n in (width, height)):
             raise ValueError("Use integer Workbench dimensions from 4 to 65536")
         if light not in ("FLAT", "STUDIO", "MATCAP"):
             raise ValueError("Choose FLAT, STUDIO or MATCAP")
         if not np.isfinite(near) or near <= 0:
             raise ValueError("Use a positive near plane")
+        if aa not in ("OFF", "FXAA", "5", "8", "11", "16", "32"):
+            raise ValueError("Invalid Workbench AA")
+        self.aa = aa
         self.width, self.height = width, height
         self.aspect, self.light, self.near = width / height, light, near
         self.palette = {0: (0.93, 0.92, 0.87), 1: (0.05, 0.14, 0.22)}
@@ -60,6 +65,7 @@ class WorkbenchRenderer:
             view.world = data.worlds.new("Inkbeat Background")
             owned.append(view.world)
             view.world.color = self.palette[0]
+            view.display.render_aa = self.aa
             shading = view.display.shading
             shading.light = self.light
             shading.color_type = "OBJECT"

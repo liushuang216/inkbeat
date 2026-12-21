@@ -1,10 +1,15 @@
-"""Inkbeat — beat-driven 3D animation."""
+"""Inkbeat — Programmable Cinematography & Animation Toolkit."""
 
-from .animation import move, rotate, scale, track
-from .camera import Camera
+from . import camera
+from .animation import move, performance, rotate, scale, track
+from .cinematography import Camera, composition
+from .cinematography.camera import Target
 from .core import Scene
 from .director import Director, Shot
+from .editing import rhythm
+from .library import catalog, lookup
 from .mesh import Mesh, box, ring, sphere
+from .projects import Project, compile_project, load_project, template
 from .renderers import FrameRenderer, SilhouetteRenderer
 from .timeline import Clock
 from .transitions import match_disc
@@ -14,7 +19,18 @@ Renderer = SilhouetteRenderer
 
 __all__ = [
     "Camera",
+    "camera",
+    "composition",
+    "Target",
+    "catalog",
+    "lookup",
+    "Project",
+    "compile_project",
+    "load_project",
+    "template",
     "Clock",
+    "performance",
+    "rhythm",
     "Director",
     "Shot",
     "FrameRenderer",

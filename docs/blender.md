@@ -1,4 +1,41 @@
-# 从 Blender 导入模型和动作
+# 把 Inkbeat 接到 Blender
+
+已有带材质和动作的场景时，可以直接在 Blender 给主体新增一台相机。需要 CPU 预演时再用下面的网格导出流程。Workbench 是从 Inkbeat 的三角网格临时重建彩色预演的另一条路径。
+
+## 给现有场景新增可编辑相机
+
+在仓库根目录运行。Linux 把第一行替换成 `BLENDER=blender`。
+
+```sh
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+"$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/blender_check.py
+"$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 -P examples/blender_camera.py -- Cube out/camera.blend
+```
+
+[示例](../examples/blender_camera.py)以默认立方体为主体。打开新文件后切到相机视图，播放 4 秒。场景里保留原始相机，名为 Inkbeat 的新相机有位置、四元数和焦距关键帧。示例把副本活动相机和播放范围切到新镜头，输出路径必须未被占用。
+
+使用自己的文件时，把 Hero 换成已有网格对象名称。
+
+```sh
+"$BLENDER" -b --disable-autoexec studio.blend --python-exit-code 1 -P examples/blender_camera.py -- Hero out/hero-preview.blend
+```
+
+在 Blender 自带的 Python 中导入仓库后，可以改用其他运镜。下面的调用只新建相机，不保存文件，也不切换活动相机。
+
+```python
+import bpy
+from inkbeat import camera, composition
+from inkbeat.blender import bounds, bake_camera
+
+hero = bpy.context.scene.objects["Hero"]
+path = camera.orbit(bounds(hero), duration=8, degrees=75,
+                    framing=composition.full(fill=0.65))
+new_camera = bake_camera(path, follow=hero, bpm=120)
+```
+
+参考直径取当前帧世界包围盒的最长边。`follow` 逐帧跟随已求值网格的包围盒中心，保持初始参考尺寸。支持一个网格，组合角色可选一个稳定的参考网格。形变、遮挡、相机穿模和镜头标记切换需要人工复核。最末端补一帧姿态给下一镜接续。原生场景的最终材质和照明由 Blender 工程决定。
+
+## 从 Blender 导出模型和动作
 
 导出脚本在 Blender 内运行，使用当前场景中指定的一个网格物体。每帧取修改器和骨骼变形计算后的三角形，乘上物体世界矩阵，保存顶点与面索引。原始 .blend 不会被保存或修改。示例中的路径都相对仓库根目录。
 

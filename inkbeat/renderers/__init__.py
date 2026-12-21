@@ -5,6 +5,7 @@ from typing import Literal, Protocol
 import numpy as np
 
 from ..core import Scene
+from .flat import FlatRenderer
 from .silhouette import SilhouetteRenderer
 from .workbench import WorkbenchRenderer
 
@@ -19,4 +20,4 @@ class FrameRenderer(Protocol):
     def render(self, scene: Scene) -> np.ndarray: ...
 
 
-__all__ = ["FrameRenderer", "SilhouetteRenderer", "WorkbenchRenderer"]
+__all__ = ["FrameRenderer", "FlatRenderer", "SilhouetteRenderer", "WorkbenchRenderer"]

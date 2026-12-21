@@ -1,69 +1,52 @@
-# Inkbeat 的编排与渲染
+# 一次编排，多种呈现
 
-一个仓库，一个 Python 包。编排代码描述某个拍位上有哪些物体、各自的变换和摄影机的位置。渲染器决定这些物体在画面中的外观。相同的镜头函数可以输出剪影或彩色预览。
+一个 Python 包，三个入口。开发者直接写 Python。CLI 调用同一个 SDK 执行可编辑项目。Agent 用 [Skill](../.agents/skills/inkbeat/SKILL.md) 查拍摄意图、组合参数、调用 CLI 或编写 Python。
 
 ```text
-帧号 ─ Clock.beat ─► 绝对拍位 ─ Director / shot ─► Scene
-                                                  │
-                         ┌────────────────────────┴─────────────────┐
-                         ▼                                          ▼
-                SilhouetteRenderer                         WorkbenchRenderer
-                  C++ → 灰度帧                             Blender → RGB 帧
-                         └────────────────────────┬─────────────────┘
-                                                  ▼
-音轨 ─ soundtrack_args ──────────────────────► video / FFmpeg ─► MP4
+手法注册表 ─── catalog / schema ─── 离线播放器与示例
+     │
+shot.json ── compile_project ──┐
+Python 回调 ──────────────────┴── Project
+                                    │
+帧号 ── Clock ── 绝对拍 ── Director ── 当前镜头
+                                    │
+                            局部节奏与动作
+                                    │
+                  主体 + 构图 + 轨迹 ─┬─ Camera ── Blender 相机关键帧
+                                     │
+                             Scene + 实例
+                                     │
+                 CPU 光栅化 或 Blender Workbench
+                                     │
+                        后期 ── 时间采样 ── FFmpeg + 音轨
 ```
 
-## 修改一处镜头时，应该去哪里
+## 五个创作领域
 
-| 要做的事 | 入口 | 约定 |
+| 领域 | 当前代码 | 负责的决策 |
 | --- | --- | --- |
-| 组合场景和几何 | [core](../inkbeat/core.py)、[mesh](../inkbeat/mesh.py) | `Scene.instances` 按加入顺序提供几何、世界矩阵和组号。网格可复用，矩阵在加入时复制 |
-| 修改出场顺序 | [director](../inkbeat/director.py) | 具名镜头从第 0 拍开始，切点属于下一镜。最后一镜到视频结束 |
-| 校准拍位与帧号 | [timeline](../inkbeat/timeline.py) | 保留小数拍，按绝对时间转换。当前使用恒定 BPM |
-| 调整运动 | [animation](../inkbeat/animation.py) | Z 轴朝上，角度用度，矩阵从右向左作用。三次插值可能越过关键值，需检查中间帧 |
-| 调整机位和构图 | [camera](../inkbeat/camera.py) | 默认从负 Y 看向原点。投影坐标左上角为 (0, 0)，深度沿视轴计算 |
-| 对齐跨镜头的圆 | [transitions](../inkbeat/transitions.py) | 保留正对各自镜头的圆片中心和投影半径。两镜画幅比例需一致 |
-| 调整配乐和编码 | [audio](../inkbeat/audio.py)、[video](../inkbeat/video.py) | 音轨从零开始，按视频帧数补静音或截断。时间采样在两种后端共用 |
-| 修改遮挡与留白 | [silhouette](../inkbeat/renderers/silhouette.py)、[光栅化](../inkbeat/renderers/raster.cpp) | `lines`、`paper`、`invert` 保留在场景描述中，按组展开查找表的逻辑归剪影后端 |
-| 为分组上色 | [workbench](../inkbeat/renderers/workbench.py) | Blender 内部执行。组号映射到线性 RGB，0 为背景。剪影专用提示不参与着色 |
-| 让 Agent 使用这些入口 | [项目 Skill](../.agents/skills/inkbeat/SKILL.md) | 在仓库根目录运行示例并核对输出 |
+| 摄影 | [cinematography](../inkbeat/cinematography/) | `Target` 的世界中心与参考直径，`Framing` 的占比和锚点，`Move` 如何随拍位生成透视相机。物理布光预设待建设 |
+| 动画 | [animation](../inkbeat/animation/) | 局部动作与世界变换。矩阵按列向量从右向左作用，角度用度。`track` 为三次插值，检查关键点之间是否超调 |
+| 剪辑 | [editing](../inkbeat/editing/) | 绝对拍位、具名镜头、局部时间重映射、圆形匹配。跨镜头组合示例放在 [projects](../inkbeat/projects/) |
+| 视觉 | [visual](../inkbeat/visual/) | sRGB 调色板、暗角。剪影留白由 `Scene` 的深度分组描述。材质、特效和后期各自扩展 |
+| 渲染 | [rendering](../inkbeat/rendering/) 与 [renderers](../inkbeat/renderers/) | 前者选择后端、采样档位、编码、音轨和视频检查。后者把三维场景变成像素，提供深度和组号缓冲 |
 
-## 用钟摆转日出验证边界
+`core.Scene`、`Mesh`、[手法库](../inkbeat/library.py)和[项目编译器](../inkbeat/projects/recipe.py)是共享基础。只有已有实现才在 CLI 标为可选。Workbench 的 Studio、MatCap 属于预览照明，完整灯光、材质、模拟、多通道文件输出的计划见 [Roadmap](../ROADMAP.md)。
 
-在[原示例](../examples/match_cut.py)中，摆锤和太阳分别由两个函数生成。只想取某一帧时，不必先播放前面的镜头。
+## 时间和投影
 
-```python
-from examples.match_cut import shot
-from inkbeat import Renderer
+- `Director` 的第一个 `Shot` 从拍位 0 开始。切点归后一镜，回调收到绝对拍位。帧数由 `clock.frame(total_beats)` 一次换算。允许乱序和小数拍采样。
+- JSON 每镜局部拍位为 `beat - start`。节奏函数先重映射局部拍位，再同时驱动动作和机位。星盘卫星用 `start + remapped` 保留跨镜相位。
+- 参考平面上的可视宽度为 `span = diameter × max(1, aspect) / fill`。水平传感器宽 36 mm，`distance = span × lens / 36`。焦距变动而 `span` 保持时，主体中心平面的投影尺度不变。厚物体的前后边缘会有透视差。
+- `match_disc` 在两个画幅一致的相机之间匹配圆心与投影半径。它不保证速度连续。[交接测试](../tests/test_pipeline.py)检查同拍像素，[轨迹测试](../tests/test_library.py)另外检查相机和姿态。
+- `inkbeat.blender.bake_camera` 逐帧写入世界位置、四元数和焦距。原生场景与 Workbench 绘制临时网格是两个独立入口。详见 [Blender 指南](blender.md)。
 
-assert shot.at(3.99).name == "pendulum"
-assert shot.at(4).name == "sunrise"
-image = Renderer(640, 360).render(shot(4))
-```
+## 渲染约定
 
-让摆锤多停半拍，需要同时调整交接拍位、两侧动作曲线和投影匹配时刻。修改山脊留白只需调整后半段的分组规则。[边界测试](../tests/test_pipeline.py)把两侧的构图在同一拍渲染并逐像素比较。画面一致只能证明接缝对齐，运动是否顺畅还需观察前后帧。
+`Scene.instances` 按加入顺序提供网格、世界变换和组号。变换在加入时复制，几何可共享。0 为背景，1 到 255 为物体组。剪影 `lines=[(back, front)]` 只在指定遮挡关系下留白，`paper` 组仍写深度。`FlatRenderer` 用同一套可见性结果映射组颜色。`visibility(scene)` 返回超采样尺寸的轴向逆深度和组号，背景均为 0。
 
-## 增加后端
+实现 [FrameRenderer](../inkbeat/renderers/__init__.py) 协议即可接入自定义后端。提供 `width`、`height`、`pixel_format` 和 `render(scene)`。返回从上向下排列的 NumPy uint8 灰度 `(H,W)` 或 RGB `(H,W,3)` 图像。独立使用 `video` 时无需注册。要进入 CLI 还需在 [profiles](../inkbeat/rendering/profiles.py) 声明兼容的风格、采样和参数，在 CLI 暴露选择并补测试。编码先写暂存文件，成功后才替换目标 MP4。
 
-实现 [FrameRenderer](../inkbeat/renderers/__init__.py) 协议即可，无需注册或继承。提供 `width`、`height`、`pixel_format` 和 `render(scene)`。每次调用返回一张从上到下排列的 NumPy uint8 图像。
+## 兼容和分发
 
-| 格式 | 数组形状 |
-| --- | --- |
-| `gray` | `(height, width)` |
-| `rgb24` | `(height, width, 3)`，按 RGB 排列 |
-
-后端从相机与实例读取状态，避免改动共享几何或推进时间。可选依赖延迟加载。输出层校验每个样本的形状和类型，失败会保留已有的成片。新后端至少用偏心构图、不同焦距、运动采样和导出测试核对画面。
-
-## 兼容性和开发验证
-
-`from inkbeat import Renderer` 仍选用剪影后端。旧的 `inkbeat.motion`、`inkbeat.render` 和 `Camera.match()` 保留为兼容入口。已有的单个 `shot(beat)` 回调照常可用。原来没有声明像素格式的自定义后端沿用灰度约定。
-
-```sh
-python -m pip install -e '.[dev]'
-ruff check inkbeat examples tests tools
-ruff format --check inkbeat examples tests tools
-python -m unittest discover -s tests -v
-```
-
-另有[可选的 Blender 验证](blender.md)。打包改动需在仓库外安装 wheel，确认 C++ 源码随包分发，首次调用能完成编译。版本目标见 [Roadmap](../ROADMAP.md)。
+`Renderer` 仍指向剪影后端。`inkbeat.motion`、`inkbeat.render`、`inkbeat.camera`、`inkbeat.timeline`、`inkbeat.director`、`inkbeat.transitions`、`inkbeat.audio`、`inkbeat.video` 保留旧导入。`Camera.match()` 仍可调用。Python SDK 与 CLI 一起打入 wheel，附带 C++ 源码、两个 JSON 模板和许可。播放器、样片、示例和项目 Skill 随源码仓库获得。参见[贡献与验证](../CONTRIBUTING.md)。

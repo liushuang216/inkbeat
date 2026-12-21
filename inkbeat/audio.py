@@ -1,26 +1,5 @@
-"""FFmpeg audio input and duration policy for one soundtrack starting at beat zero."""
+"""Compatibility imports for inkbeat.rendering.audio."""
 
-from pathlib import Path
+from .rendering.audio import soundtrack_args
 
-
-def soundtrack_args(audio, output: Path, frames: int, fps: int) -> list[str]:
-    """Use frame count as the master clock. Pad short audio and trim long audio."""
-    if audio is None:
-        return []
-    source = Path(audio).resolve()
-    if source == output:
-        raise ValueError("Use a separate output file")
-    return [
-        "-i",
-        str(source),
-        "-map",
-        "0:v:0",
-        "-map",
-        "1:a:0",
-        "-c:a",
-        "aac",
-        "-af",
-        "apad",
-        "-t",
-        str(frames / fps),
-    ]
+__all__ = ["soundtrack_args"]

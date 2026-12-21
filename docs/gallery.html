@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inkbeat · 影像手法库</title>
+<style>
+:root{--paper:#f8f8f4;--ink:#1b2428;--muted:#59646c;--line:#dce0dd;--teal:#046b62;--accent:#bcf2df;--type:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 4vw 42px;max-width:1600px;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft Yahei",sans-serif}
+button,a,input{font:inherit;color:inherit}
+button{background:none;cursor:pointer;border:0;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+header,nav,.bar,.actions,.entry,.brand,.row{display:flex;align-items:center}
+header,.bar,.row{justify-content:space-between;gap:10px}
+header{height:82px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.brand{font-size:25px;font-weight:780;letter-spacing:-1px;gap:11px}
+.brand span{font:600 15px system-ui;letter-spacing:1px;border-left:1px solid #bec5c1;padding-left:17px;margin-left:6px}
+.small,code,.counter{font:12px/1.5 var(--type);color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,29%);gap:3.4vw}
+video{display:block;width:100%;aspect-ratio:16/9;background:#101834;border-radius:12px;object-fit:cover}
+section{min-width:0}
+.bar{margin-top:22px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(24px,2.4vw,38px);letter-spacing:-.6px;line-height:1.35}
+#key{color:var(--teal);font:13px var(--type);display:block;margin-bottom:6px}
+#hint{font-size:17px;margin:12px 0 18px}
+#save{padding:10px 16px;background:#172927;color:#fff;text-decoration:none;font-size:14px;border-radius:8px}
+#save:hover{background:var(--teal)}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-block:1px solid var(--line);padding:17px 0}
+b{display:block;font-size:13px;color:var(--teal);margin-bottom:3px}
+#params{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+code{background:#e9ede9;color:#384543;padding:5px 8px;border-radius:5px}
+.row{margin-bottom:16px}
+.actions{gap:6px}
+.actions button{border:1px solid #ccd3cf;width:36px;height:34px;border-radius:7px;font-size:20px}
+.actions button:hover{background:var(--accent)}
+.counter{margin-right:6px}
+strong{font-size:19px;letter-spacing:.5px}
+input{width:100%;border:1px solid #cdd3d0;border-radius:8px;background:white;padding:10px 14px;font-size:14px}
+nav{gap:6px;margin:15px 0 12px;flex-wrap:wrap}
+nav button{border-radius:16px;padding:4px 10px;font-size:13px}
+nav button[aria-pressed=true]{background:var(--ink);color:white}
+#list{overflow:auto;max-height:min(68vh,750px);scrollbar-width:thin;padding-right:6px}
+.entry{width:100%;text-align:left;padding:11px 13px;gap:16px;border-bottom:1px solid var(--line)}
+.entry:hover{background:#e9ede9}
+.entry[aria-current=true]{background:var(--accent);border-radius:8px;border-color:transparent}
+.entry span:first-child{font:12px var(--type);color:var(--muted)}
+.entry span:last-child{margin-left:auto;color:var(--teal)}
+.entry small{display:block;font:12px/1.55 var(--type);color:var(--muted)}
+@media(max-width:880px){main{grid-template-columns:100%}header{height:68px;margin-bottom:17px}.notes{gap:12px}.small{display:none}aside{margin-top:20px}#list{max-height:50vh}}
+</style>
+<header>
+<div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#152824" rx="9"/><path d="M9 26L14 10M16 26L21 10M23 26L28 10" stroke="#b7f7e1" stroke-width="3.5"/><circle cx="26" cy="11" r="4" fill="#ff805c"/></svg>Inkbeat<span>影像手法库</span></div>
+<span class="small">120 BPM &nbsp; / &nbsp; 24 FPS &nbsp; / &nbsp; 8 BEATS</span>
+</header>
+<main>
+<section>
+<video controls muted loop playsinline aria-label="所选手法的四秒动画预览"></video>
+<div class="bar"><div><span id="key"></span><h1></h1></div><a id="save" download="shot.json">↓　下载镜头 JSON</a></div>
+<p id="hint"></p>
+<div class="notes"><div><b>慎用场景</b><span id="avoid"></span></div><div><b>审片要点</b><span id="check"></span></div></div>
+<div id="params"></div>
+</section>
+<aside>
+<div class="row"><strong>选择手法</strong><div class="actions"><span class="counter"></span><button id="prev" aria-label="上一条">←</button><button id="next" aria-label="下一条">→</button></div></div>
+<input type="search" placeholder="搜索手法、用途或 ID" aria-label="搜索手法、用途或 ID">
+<nav aria-label="分类"></nav>
+<div id="list"></div>
+</aside>
+</main>
+<script>
+const all=[{"id":"camera/arc-in","title":"弧线推进","intent":"绕到产品正面，同时缩短拍摄距离。","avoid":"旋转和推进同时过猛。","check":"看主体侧面展开是否与推进同向。","parameters":{"lens":{"type":"number","default":45,"unit":"mm"},"az":{"type":"number","default":-146,"unit":"deg"},"el":{"type":"number","default":9,"unit":"deg"},"degrees":{"type":"number","default":56,"unit":"deg"},"end_fill":{"type":"number","default":0.74,"unit":"short side"}},"example":{"name":"arc-in","beats":8,"camera":{"use":"camera/arc-in"}},"preview":"docs/clips/camera-arc-in.mp4","source":"inkbeat.cinematography.camera.arc_in"},{"id":"camera/crane-up","title":"摇臂升镜","intent":"沿垂直弧线升高，持续瞄准主体。","avoid":"上方无空间或下方穿地。","check":"高机位仍能分辨主体。","parameters":{"lens":{"type":"number","default":45,"unit":"mm"},"az":{"type":"number","default":-90,"unit":"deg"},"el":{"type":"number","default":-12,"unit":"deg"},"end_el":{"type":"number","default":38,"unit":"deg"}},"example":{"name":"crane-up","beats":8,"camera":{"use":"camera/crane-up"}},"preview":"docs/clips/camera-crane-up.mp4","source":"inkbeat.cinematography.camera.crane_up"},{"id":"camera/dolly-in","title":"推镜","intent":"沿视轴接近，把注意力收在主体上。","avoid":"没有为近景准备细节。","check":"确认推进时前景和远景有视差。","parameters":{"lens":{"type":"number","default":50,"unit":"mm"},"az":{"type":"number","default":-90,"unit":"deg"},"el":{"type":"number","default":0,"unit":"deg"},"end_fill":{"type":"number","default":0.82,"unit":"short side"}},"example":{"name":"dolly-in","beats":8,"camera":{"use":"camera/dolly-in"}},"preview":"docs/clips/camera-dolly-in.mp4","source":"inkbeat.cinematography.camera.dolly_in"},{"id":"camera/dolly-out","title":"拉镜","intent":"从主体退开，揭示环境尺度。","avoid":"拉远后布景露出边界。","check":"最后仍读得清主体。","parameters":{"lens":{"type":"number","default":50,"unit":"mm"},"az":{"type":"number","default":-90,"unit":"deg"},"el":{"type":"number","default":0,"unit":"deg"},"end_fill":{"type":"number","default":0.26,"unit":"short side"}},"example":{"name":"dolly-out","beats":8,"camera":{"use":"camera/dolly-out"}},"preview":"docs/clips/camera-dolly-out.mp4","source":"inkbeat.cinematography.camera.dolly_out"},{"id":"camera/dolly-zoom","title":"希区柯克变焦","intent":"主体投影稳定，背景伸缩，表现惊觉或压迫。","avoid":"缺乏纵深的纯色背景，或最近机位穿入主体。","check":"比较首中尾的焦平面宽度、锚点和远景变化。","parameters":{"lens":{"type":"number","default":35,"unit":"mm"},"end_lens":{"type":"number","default":85,"unit":"mm"},"az":{"type":"number","default":-90,"unit":"deg"},"el":{"type":"number","default":0,"unit":"deg"}},"example":{"name":"dolly-zoom","beats":8,"camera":{"use":"camera/dolly-zoom"}},"preview":"docs/clips/camera-dolly-zoom.mp4","source":"inkbeat.cinematography.camera.dolly_zoom"},{"id":"camera/dutch-angle","title":"荷兰角","intent":"保持倾斜构图，为静态场面制造不安。","avoid":"需要水平参照的说明镜头。","check":"画框倾斜后主体仍有重心。","parameters":{"lens":{"type":"number","default":40,"unit":"mm"},"angle":{"type":"number","default":-17,"unit":"deg"}},"example":{"name":"dutch-angle","beats":8,"camera":{"use":"camera/dutch-angle"}},"preview":"docs/clips/camera-dutch-angle.mp4","source":"inkbeat.cinematography.camera.dutch_angle"},{"id":"camera/flyover","title":"越顶","intent":"连续越过主体上方，从另一侧看回。","avoid":"需要地平线始终正立。","check":"经过天顶时画面不能突然翻转。","parameters":{"lens":{"type":"number","default":32,"unit":"mm"},"az":{"type":"number","default":-90,"unit":"deg"},"el":{"type":"number","default":20,"unit":"deg"}},"example":{"name":"flyover","beats":8,"camera":{"use":"camera/flyover"}},"preview":"docs/clips/camera-flyover.mp4","source":"inkbeat.cinematography.camera.flyover"},{"id":"camera/handheld","title":"手持跟拍","intent":"低幅度复合摆动，跟随每拍更新的目标。","avoid":"精确对位的转场或静物说明。","check":"乱序取帧不改变振动轨迹。","parameters":{"lens":{"type":"number","default":36,"unit":"mm"},"shake":{"type":"number","default":1,"unit":"multiplier"}},"example":{"name":"handheld","beats":8,"camera":{"use":"camera/handheld"}},"preview":"docs/clips/camera-handheld.mp4","source":"inkbeat.cinematography.camera.handheld"},{"id":"camera/orbit","title":"环绕","intent":"围绕主体单向旋转，交代不同侧面的关系。","avoid":"狭窄空间内有近景挡住轨迹。","check":"观察弧线中点和背面剪影。","parameters":{"lens":{"type":"number","default":50,"unit":"mm"},"az":{"type":"number","default":-135,"unit":"deg"},"el":{"type":"number","default":12,"unit":"deg"},"degrees":{"type":"number","default":90,"unit":"deg"}},"example":{"name":"orbit","beats":8,"camera":{"use":"camera/orbit"}},"preview":"docs/clips/camera-orbit.mp4","source":"inkbeat.cinematography.camera.orbit"},{"id":"camera/pedestal","title":"垂直升降","intent":"沿画面竖轴升高机位，保持视线水平。","avoid":"顶部没有运动余量。","check":"水平线方向不变，主体沿垂直方向移动。","parameters":{"lens":{"type":"number","default":45,"unit":"mm"},"travel":{"type":"number","default":0.32,"unit":"frame fraction"}},"example":{"name":"pedestal","beats":8,"camera":{"use":"camera/pedestal"}},"preview":"docs/clips/camera-pedestal.mp4","source":"inkbeat.cinematography.camera.pedestal"},{"id":"camera/roll","title":"镜头翻滚","intent":"绕光轴旋转，改变观众的方向感。","avoid":"紧邻另一次强旋转。","check":"旋转中心稳定，边缘没有露底。","parameters":{"lens":{"type":"number","default":42,"unit":"mm"},"degrees":{"type":"number","default":180,"unit":"deg"}},"example":{"name":"roll","beats":8,"camera":{"use":"camera/roll"}},"preview":"docs/clips/camera-roll.mp4","source":"inkbeat.cinematography.camera.roll"},{"id":"camera/still","title":"固定机位","intent":"给表演留下不受镜头运动干扰的时间。","avoid":"主体动作被前景遮挡。","check":"固定目标下首尾机位一致。","parameters":{"lens":{"type":"number","default":50,"unit":"mm"},"az":{"type":"number","default":-90,"unit":"deg"},"el":{"type":"number","default":0,"unit":"deg"}},"example":{"name":"still","beats":8,"camera":{"use":"camera/still"}},"preview":"docs/clips/camera-still.mp4","source":"inkbeat.cinematography.camera.still"},{"id":"camera/truck","title":"横移","intent":"保持朝向横向移动，用视差揭示空间。","avoid":"主体与背景共面。","check":"前景横穿比远景更快。","parameters":{"lens":{"type":"number","default":45,"unit":"mm"},"travel":{"type":"number","default":0.38,"unit":"frame fraction"}},"example":{"name":"truck","beats":8,"camera":{"use":"camera/truck"}},"preview":"docs/clips/camera-truck.mp4","source":"inkbeat.cinematography.camera.truck"},{"id":"camera/whip-pan","title":"甩镜","intent":"机位固定，中间快速水平摇摄，留出两端停顿。","avoid":"速度峰值正好压住关键表演。","check":"过中点的方向能接住下一镜。","parameters":{"lens":{"type":"number","default":32,"unit":"mm"},"degrees":{"type":"number","default":22,"unit":"deg"}},"example":{"name":"whip-pan","beats":8,"camera":{"use":"camera/whip-pan"}},"preview":"docs/clips/camera-whip-pan.mp4","source":"inkbeat.cinematography.camera.whip_pan"},{"id":"camera/zoom","title":"定机变焦","intent":"锁住机位，只改变视场角。","avoid":"需要真实的前后景视差。","check":"居中时机位固定，背景和主体等比变化。","parameters":{"lens":{"type":"number","default":35,"unit":"mm"},"end_lens":{"type":"number","default":54,"unit":"mm"}},"example":{"name":"zoom","beats":8,"camera":{"use":"camera/zoom"}},"preview":"docs/clips/camera-zoom.mp4","source":"inkbeat.cinematography.camera.zoom"},{"id":"composition/center","title":"居中","intent":"用对称空间强调单个主体。","avoid":"主体和背景重心都偏向同一侧。","check":"检查中心轴是否与布景对齐。","parameters":{"fill":{"type":"number","default":0.52,"unit":"short side"}},"example":{"name":"center","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/center"}},"preview":"docs/clips/composition-center.mp4","source":"inkbeat.cinematography.composition.center"},{"id":"composition/close-up","title":"特写","intent":"靠近选定细节，允许主体越过画框。","avoid":"未经校准的近裁面。","check":"检查边缘裁切与前后遮挡。","parameters":{"fill":{"type":"number","default":1.5,"unit":"short side"}},"example":{"name":"close-up","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/close-up"}},"preview":"docs/clips/composition-close-up.mp4","source":"inkbeat.cinematography.composition.close_up"},{"id":"composition/custom","title":"指定锚点","intent":"把交接点精确放在归一化屏幕坐标。","avoid":"把世界坐标当作屏幕坐标。","check":"核对横竖画幅和投影中心。","parameters":{"fill":{"type":"number","default":0.52,"unit":"short side"},"x":{"type":"number","default":0.5,"unit":"screen width"},"y":{"type":"number","default":0.5,"unit":"screen height"}},"example":{"name":"custom","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/custom"}},"preview":"docs/clips/composition-custom.mp4","source":"inkbeat.cinematography.composition.custom"},{"id":"composition/diagonal","title":"对角线起点","intent":"让主体从左下角引导视线走向右上。","avoid":"运动轨迹经过最近的画角。","check":"下一动作朝对角留白展开。","parameters":{"fill":{"type":"number","default":0.31,"unit":"short side"},"x":{"type":"number","default":0.23,"unit":"screen width"},"y":{"type":"number","default":0.73,"unit":"screen height"}},"example":{"name":"diagonal","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/diagonal"}},"preview":"docs/clips/composition-diagonal.mp4","source":"inkbeat.cinematography.composition.diagonal"},{"id":"composition/full","title":"全景","intent":"看清完整轮廓和动作落点。","avoid":"动态范围超出参考直径。","check":"上下沿留出运动余量。","parameters":{"fill":{"type":"number","default":0.76,"unit":"short side"}},"example":{"name":"full","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/full"}},"preview":"docs/clips/composition-full.mp4","source":"inkbeat.cinematography.composition.full"},{"id":"composition/headroom","title":"头顶留空","intent":"主体重心下移，为向上动作留出空间。","avoid":"以脚底为跟踪点。","check":"旋转时头部不碰上沿。","parameters":{"fill":{"type":"number","default":0.64,"unit":"short side"},"y":{"type":"number","default":0.57,"unit":"screen height"}},"example":{"name":"headroom","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/headroom"}},"preview":"docs/clips/composition-headroom.mp4","source":"inkbeat.cinematography.composition.headroom"},{"id":"composition/medium","title":"中景","intent":"以全身中心为基准，把注意力移向上半部。","avoid":"需要看脚步或产品底部。","check":"确认裁切没有落在关节上。","parameters":{"fill":{"type":"number","default":1.3,"unit":"short side"},"y":{"type":"number","default":0.72,"unit":"screen height"}},"example":{"name":"medium","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/medium"}},"preview":"docs/clips/composition-medium.mp4","source":"inkbeat.cinematography.composition.medium"},{"id":"composition/negative-space","title":"留白","intent":"把主体移向一侧，留出标题或入画空间。","avoid":"画面一侧已经有密集细节。","check":"确认空侧能容纳下一镜的物体或文字。","parameters":{"fill":{"type":"number","default":0.38,"unit":"short side"},"x":{"type":"number","default":0.73,"unit":"screen width"}},"example":{"name":"negative-space","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/negative-space"}},"preview":"docs/clips/composition-negative-space.mp4","source":"inkbeat.cinematography.composition.negative_space"},{"id":"composition/thirds","title":"三分法","intent":"把视觉焦点放在三分线交点，可镜像至右下。","avoid":"运动方向指向画外。","check":"看移动方向的留白是否足够。","parameters":{"fill":{"type":"number","default":0.48,"unit":"short side"},"x":{"type":"number","default":0.3333333333333333,"unit":"screen width"},"y":{"type":"number","default":0.3333333333333333,"unit":"screen height"}},"example":{"name":"thirds","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/thirds"}},"preview":"docs/clips/composition-thirds.mp4","source":"inkbeat.cinematography.composition.thirds"},{"id":"composition/wide","title":"远景","intent":"先交代主体和环境的关系。","avoid":"小屏上的关键动作。","check":"缩小预览仍能找到主体。","parameters":{"fill":{"type":"number","default":0.24,"unit":"short side"}},"example":{"name":"wide","beats":8,"camera":{"use":"camera/still"},"composition":{"use":"composition/wide"}},"preview":"docs/clips/composition-wide.mp4","source":"inkbeat.cinematography.composition.wide"},{"id":"motion/hover","title":"悬浮","intent":"上下小幅漂浮，叠加延迟的轻微倾斜。","avoid":"需要明确落脚点的表演。","check":"周期交界位置和速度连续。","parameters":{"height":{"type":"number","default":0.09,"unit":"world units"},"cycles":{"type":"number","default":2,"unit":"cycles"}},"example":{"name":"hover","beats":8,"camera":{"use":"camera/still"},"motion":{"use":"motion/hover"}},"preview":"docs/clips/motion-hover.mp4","source":"inkbeat.animation.performance.hover"},{"id":"motion/turntable","title":"转台","intent":"让主体绕自身竖轴旋转，循环展示不同侧面。","avoid":"同时同速同向绕拍会抵消相对旋转。","check":"主体轴心与旋转中心重合。","parameters":{"turns":{"type":"number","default":1,"unit":"turns"}},"example":{"name":"turntable","beats":8,"camera":{"use":"camera/still"},"motion":{"use":"motion/turntable"}},"preview":"docs/clips/motion-turntable.mp4","source":"inkbeat.animation.performance.turntable"},{"id":"rhythm/impact-hold","title":"冲击停顿","intent":"按镜头时长比例停住一小段，给动作落点留时间。","avoid":"切点两侧都在快速移动。","check":"停顿结束后不倒放，镜头总拍数保持不变。","parameters":{"at":{"type":"number","default":0.65,"unit":"shot fraction"},"hold":{"type":"number","default":0.12,"unit":"shot fraction"}},"example":{"name":"impact-hold","beats":8,"camera":{"use":"camera/arc-in"},"rhythm":{"use":"rhythm/impact-hold"}},"preview":"docs/clips/rhythm-impact-hold.mp4","source":"inkbeat.editing.rhythm.impact_hold"}];
+const $=s=>document.querySelector(s);
+const set=(s,v)=>$(s).textContent=v;
+const categories={all:"全部",camera:"摄影",composition:"构图",motion:"动作",rhythm:"节奏"};
+let current=all.find(i=>i.id===location.hash.slice(1))||all.find(i=>i.id==="camera/dolly-zoom");
+let category="all",shown=all;
+function display(item){
+  current=item;
+  const player=$("video");
+  player.src=item.preview.replace(/^docs\//,"");
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)player.play().catch(()=>{});
+  set("#key",item.id);set("h1",item.title);set("#hint",item.intent);
+  set("#avoid",item.avoid);set("#check",item.check);
+  const data={version:1,size:[960,540],fps:24,bpm:120,shots:[item.example]};
+  $("#save").href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2));
+  $("#params").replaceChildren(...Object.entries(item.parameters).map(([key,v])=>{
+    const el=document.createElement("code");el.textContent=key+" = "+Number(v.default.toFixed(4))+" "+v.unit;return el;
+  }));
+  document.querySelectorAll(".entry").forEach(b=>b.setAttribute("aria-current",b.dataset.id===current.id));
+  set(".counter",shown.includes(item)?(shown.indexOf(item)+1)+" / "+shown.length:"— / "+shown.length);
+}
+function filter(){
+  const q=$("input").value.trim().toLowerCase();
+  shown=all.filter(i=>(category==="all"||i.id.startsWith(category+"/"))&&[i.id,i.title,i.intent,i.check,i.avoid].join(" ").toLowerCase().includes(q));
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.key===category));
+  $("#list").replaceChildren(...shown.map((item,n)=>{
+    const b=document.createElement("button");b.className="entry";b.dataset.id=item.id;
+    const order=document.createElement("span");order.textContent=String(n+1).padStart(2,"0");
+    const desc=document.createElement("span");desc.textContent=item.title;
+    const tag=document.createElement("small");tag.textContent=item.id;desc.append(tag);
+    const arrow=document.createElement("span");arrow.textContent="↗";b.append(order,desc,arrow);
+    b.onclick=()=>display(item);return b;
+  }));
+  if(!shown.length){set("#list","没有匹配的手法，试试其他关键词。");set(".counter","0 / 0");return}
+  display(shown.includes(current)?current:shown[0]);
+}
+for (const [key,title] of Object.entries(categories)){
+  const b=document.createElement("button");b.textContent=title;b.dataset.key=key;
+  b.onclick=()=>{category=key;filter()};$("nav").append(b);
+}
+function step(by){
+  if(!shown.length)return;
+  display(shown[(shown.indexOf(current)+by+shown.length)%shown.length]);
+  $(".entry[aria-current=true]").scrollIntoView({block:"nearest"});
+}
+$("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);$("input").oninput=filter;
+filter();
+</script>
+</html>

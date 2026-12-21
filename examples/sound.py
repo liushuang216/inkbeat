@@ -6,12 +6,14 @@ from math import tau
 import numpy as np
 
 
-def score(path, bpm):
+def score(path, bpm, notes=(0, 7, 12, 16, 4, 11, 14, 7)):
     """Make a soft struck-glass sound on each beat. No external recordings."""
     rate = 48000
-    n = round(8 * 60 / bpm * rate)
+    n = round(len(notes) * 60 / bpm * rate)
     sound = np.zeros(n)
-    for i, note in enumerate([0, 7, 12, 16, 4, 11, 14, 7]):
+    for i, note in enumerate(notes):
+        if note is None:
+            continue
         start = round(i * 60 / bpm * rate)
         u = np.arange(min(n - start, rate * 2)) / rate
         w = tau * 220 * 2 ** (note / 12) * u
