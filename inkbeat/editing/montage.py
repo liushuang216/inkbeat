@@ -85,10 +85,10 @@ def match_shape(window=1.5):
     "transition/match-motion",
     "动作匹配",
     avoid="两镜运动方向相反，或用静止的轴心作标记。",
-    check="追踪运动点，检查切点的屏幕位置、速度和大小变化。",
+    check="跟住两端标记，检查转轴、主轮廓和旋转方向是否连续。",
 )
 def match_motion(window=1.0):
-    """用运动点的速度衔接动作，让车轮曲柄带动螺旋桨。"""
+    """匹配运动点的位置和速度，让两根轮辐接成螺旋桨。"""
     return _match(window, True)
 
 

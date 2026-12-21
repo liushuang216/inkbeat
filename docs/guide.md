@@ -84,9 +84,17 @@ inkbeat check out/wheel out/wheel.mp4
 | `transition.use` | 调整方法 | 复核重点 |
 | --- | --- | --- |
 | `transition/match-shape` | 选同形物体，匹配中心和参考直径，窗口末端恢复原机位 | 斜视的圆盘可能变成椭圆，需要另调姿态 |
-| `transition/match-motion` | 选择曲柄、桨尖这种会移动的点，额外匹配中心速度和尺度变化率 | 静止轴心无法反映旋转。检查标记前后几帧的运动方向 |
+| `transition/match-motion` | 选择桨尖等运动点，额外匹配中心速度和尺度变化率 | 看清转轴和整条轮廓的走向。一个点的速度相同也可能看成硬切 |
 | `transition/occlusion` | `direction=-1` 让近景从右向左经过，`1` 相反。`group` 和 `trim` 分别控制主体和边线的组号 | 检查切点完全遮挡。自定义剪影注意 `paper` 分组 |
 | `transition/whip-pan` | `travel` 是每侧扫过的水平画幅比例。正值向右转，负值向左转 | 保留画外布景。扫过时检查地平线和速度是否连续 |
+
+### 车轮如何接成螺旋桨
+
+[这对镜头](clips/transition-match-motion.mp4)的交接分三步。先让连杆留在后面三只车轮上，相机对准最前方的轮轴。再让两根带金色标记的轮辐变宽，轮缘越过画框。切点两侧共用同一对叶片和轴帽。继续转半圈，弧形挡片顺着桨叶打开，机翼和天空才露出来。
+
+[场景脚本](../inkbeat/projects/journey.py)里的 `rotor` 和 `wheel_shell` 控制造型与显露过程。`match_motion` 根据一个运动标记校正机位。转轴、角速度和叶片形状需要在两个场景里编排。当前两镜的原始动作已对齐，单独改变 `window` 几乎看不到差别。试着把两镜的 `beats` 一起改成 6，保持相同的转速比例。
+
+### 标记自己的运动主体
 
 Python 中让两镜的 `Scene.subject` 分别标记要交接的参照物。以下例子用一个运动的球和圆环演示自定义布景。
 

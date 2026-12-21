@@ -10,13 +10,13 @@
 
 **《逐日》**　[彩色版](docs/montage.mp4) · [黑白剪影版](docs/montage-ink.mp4) · [可编辑的五镜编排](inkbeat/projects/montage.json) · [配乐与导出](examples/montage.py)
 
-15 秒，120 BPM，每 6 拍换一景。先盯住太阳，再看车轮上的曲柄。两版使用同一组机位、动作和音乐。
+15 秒，120 BPM，每 6 拍换一景。先盯住太阳，再跟住前轮上两道相对的金色标记。两版使用同一组机位、动作和音乐。
 
 | 切点 | 单独播放 | 画面如何衔接 |
 | --- | --- | --- |
 | 3 秒 | [形状匹配](docs/clips/transition-match-shape.mp4) | 金属圈收住落日，相机拉开，圆心变成车灯 |
 | 6 秒 | [遮挡转场](docs/clips/transition-occlusion.mp4) | 桥柱擦过镜头，露出列车侧面 |
-| 9 秒 | [动作匹配](docs/clips/transition-match-motion.mp4) | 车轮上的曲柄接成桨尖，运动方向和速度延续 |
+| 9 秒 | [动作匹配](docs/clips/transition-match-motion.mp4) | 轮辐转成双叶桨，桨叶扫过的地方露出天空和机翼 |
 | 12 秒 | [甩镜衔接](docs/clips/transition-whip-pan.mp4) | 顺着飞机扫过海面，减速落到灯塔 |
 
 [![三个镜头左起分别为希区柯克变焦、定机变焦、推镜](docs/lenses.gif)](docs/lenses.mp4)
@@ -56,7 +56,7 @@ inkbeat init out/journey --template montage
 inkbeat render out/journey --preset draft -o out/journey.mp4
 ```
 
-前一份配置只有车轮和飞机。将第二镜的 `transition.window` 从 `0.8` 改成 `1.5`，比较摄影机回到原轨迹所需的时间。后一份包含完整五镜。[使用指南](docs/guide.md)解释如何标记自己的动作、读取切点误差和判断出画警告。
+前一份配置只有车轮和飞机。两镜各 4 拍，一起改成 6 拍就能以全片的速度看清轮辐如何变成桨叶。后一份包含完整五镜。[使用指南](docs/guide.md)解释如何标记自己的动作、读取切点误差和判断出画警告。
 
 从源码仓库执行 `python -m examples.montage` 或 `python -m examples.montage --ink`，分别生成带原创配乐的 `out/montage.mp4` 和 `out/montage-ink.mp4`。脚本读取内置模板。CLI 可渲染你修改后的 JSON，默认静音。
 

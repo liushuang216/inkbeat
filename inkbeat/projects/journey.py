@@ -329,7 +329,13 @@ def surround(outer):
 
 
 LAMP = (3.674, 0, 2.72)
-AXLE = (0.27, -1.21, 1.01)
+# The leading wheel and the aircraft use the same rotor in shaft coordinates.
+# Local +X points at the lens. The two reference frames differ by a similarity.
+AXLE = (2.33, -1.35, 1.01)
+GEAR = 0.41
+CLOSE = 3.96
+STRIPE = 1.43
+START = 0.6
 PIN = 0.52
 
 
@@ -468,12 +474,17 @@ def forest():
 
 
 def train(t, aspect, front):
-    phase = pi * (t - 6) + 0.6
+    phase = pi * (t - 6) + START
     # One revolution per second at 120 BPM. Rail velocity equals rim velocity.
     advance = t * pi * 0.94
     ax = PIN * sin(phase)
     az = PIN * cos(phase)
-    pin = (AXLE[0] + ax, -1.522, AXLE[2] + az)
+    # Pull the wheel face clear of the other crank pins and sleepers as its
+    # rim flies past the lens. Keep the camera attached to this moving axis.
+    center = np.array(AXLE)
+    if not front:
+        center[1] -= 0.50 * ease((t - 4.76) / 1.23)
+    axle = move(*center) @ rotate(z=-90) @ scale(GEAR)
     if front:
         k = ease(min(1, t / 5.4))
         h = 1.98 + 5.02 * k
@@ -487,20 +498,23 @@ def train(t, aspect, front):
         )
         subject = Target(LAMP, 0.776)
     else:
-        k = ease((t - 1.3) / 4.5)
+        # Finish the orbit before the leading wheel fills the frame. Stay on
+        # its axle while the two counterweights take over the composition.
+        k = ease((t - 1.1) / 3.65)
+        h = 7.4 - (7.4 - GEAR * CLOSE) * ease((t - 1.28) / 4.68)
         c = Camera(
-            target=(-0.91 + 1.18 * k, -1.21 * k, 2.41 - 1.4 * k),
-            span=(7.4 - 5.36 * k) * max(1, aspect),
-            az=-66 - 24 * ease(t / 5.1),
+            target=tuple((1 - k) * np.array([-0.91, 0, 2.41]) + k * center),
+            span=h * max(1, aspect),
+            az=-66 - 24 * ease(t / 4.58),
             el=7 * (1 - k),
             lens=47,
             aspect=aspect,
         )
-        subject = Target(pin, 0.236)
+        subject = None
     s = Scene(
         c,
         subject=subject,
-        paper=(11, 13, 16, 19, 21, 23, 24, 31, 32, 33, 35, 36, 37, 38, 39, 45, 47),
+        paper=(11, 13, 16, 19, 21, 23, 24, 31, 32, 33, 35, 36, 37, 38, 39, 45, 47, 50, 51),
         lines=((28, 25),),
     )
     draw(s, countryside(front), move(x=-t * 0.57))
@@ -517,10 +531,21 @@ def train(t, aspect, front):
     for x in (-3.84, -1.79, 0.27, 2.33):
         draw(s, wheel(), move(x, -0.98, 1.01) @ rotate(y=np.degrees(phase)))
         draw(s, wheel(), move(x, 0.98, 1.01) @ rotate(z=180))
-        s.add(cylinder(), move(x + ax, -1.48, 1.01 + az) @ Y @ scale(0.188, 0.188, 0.06), 29)
-        s.add(cylinder(), move(x + ax, -1.522, 1.01 + az) @ Y @ scale(0.118, 0.118, 0.025), 33)
-    s.add(CUBE, move(-0.755 + ax, -1.405, 1.01 + az) @ scale(6.18, 0.107, 0.147), 31)
-    s.add(CUBE, move(-0.755 + ax, -1.462, 1.04 + az) @ scale(6.18, 0.019, 0.028), 23)
+        if x != AXLE[0]:
+            s.add(
+                cylinder(), move(x + ax, -1.48, 1.01 + az) @ Y @ scale(0.188, 0.188, 0.06), 29
+            )
+            s.add(
+                cylinder(), move(x + ax, -1.522, 1.01 + az) @ Y @ scale(0.118, 0.118, 0.025), 33
+            )
+    # The coupling rod joins the three drivers. The pilot wheel runs free.
+    s.add(CUBE, move(-1.785 + ax, -1.405, 1.01 + az) @ scale(4.12, 0.107, 0.147), 31)
+    s.add(CUBE, move(-1.785 + ax, -1.462, 1.04 + az) @ scale(4.12, 0.019, 0.028), 23)
+    wheel_shell(s, axle, phase, -2 if front else t - 6)
+    opening = 0.025 if front else 0.025 + 0.975 * ease((t - 3.84) / 1.36)
+    mark = rotor(s, axle, phase, opening)
+    if not front:
+        s.subject = Target(tuple(mark), 0.28 * GEAR)
     for j in range(25):
         u = (j + t * 4) % 25
         r = 0.14 + 0.057 * u
@@ -609,19 +634,112 @@ def aircraft():
     return m.batch()
 
 
-@lru_cache(None)
-def propeller():
+@lru_cache(2)
+def propeller(opening=1):
+    """The heavy pair of opposing spokes is also the wooden airscrew."""
     m = Model()
     for j in range(2):
         r = rotate(x=180 * j)
-        m.add(BALL, r @ move(0, 0, 0.88) @ scale(0.09, 0.176, 0.797), 29)
-        m.add(CUBE, r @ move(0.005, 0, 1.506) @ scale(0.123, 0.226, 0.08), 24)
-        m.add(cylinder(n=32), r @ move(0.11, 0, 1.27) @ X @ scale(0.271, 0.271, 0.08), 33)
-        # A second swatch keeps the tip legible as a cutout in the ink pass.
-        m.add(cylinder(n=32), r @ move(0.148, 0, 1.27) @ X @ scale(0.182, 0.182, 0.006), 50)
-    m.tube(25, 0.05, 0, 0, 0.409, 0.17, X)
-    m.oval(33, 0.137, 0, 0, 0.285, 0.312, 0.312)
+        m.add(BALL, r @ move(0.068, 0, 0.85) @ scale(0.06, 0.226 * opening, 0.89), 29)
+        m.add(
+            BALL,
+            r @ move(0.08, 0.033 * opening, 0.87) @ scale(0.053, 0.153 * opening, 0.74),
+            30,
+        )
+        for z, w, h, g in [(STRIPE, 0.306, 0.16, 50), (1.272, 0.37, 0.04, 50)]:
+            m.add(CUBE, r @ move(0.135, 0, z) @ scale(0.021, w, h), g)
+    m.tube(29, 0.088, 0, 0, 0.421, 0.14, X)
+    m.tube(50, 0.156, 0, 0, 0.347, 0.051, X)
+    m.tube(25, 0.184, 0, 0, 0.296, 0.046, X)
+    m.oval(50, 0.213, 0, 0, 0.087, 0.198, 0.198)
     return m.batch()
+
+
+def rotor(scene, axle, phase, opening=1):
+    shaft = axle @ rotate(x=-np.degrees(phase))
+    draw(scene, propeller(opening), shaft)
+    return (shaft @ [0.1455, 0, STRIPE, 1])[:3]
+
+
+def arc_band(start, end, inside, outside):
+    """Annular sector perpendicular to +X."""
+    angles = np.linspace(start, end, max(3, int((end - start) * 32) + 1))
+    i = np.arange(len(angles) - 1) * 2
+    a = np.repeat(angles, 2)
+    radii = np.tile([inside, outside], len(angles))
+    verts = np.column_stack((np.zeros(len(a)), radii * np.sin(a), radii * np.cos(a)))
+    faces = np.vstack(
+        [np.stack([i, i + 2, i + 1], axis=1), np.stack([i + 1, i + 2, i + 3], axis=1)]
+    )
+    return Mesh(verts, faces)
+
+
+@lru_cache(None)
+def rim():
+    m = Model()
+    for a, b, g in [
+        (1.81, 1.85, 29),
+        (1.85, 1.9, 50),
+        (1.9, 2.09, 26),
+        (2.09, 2.16, 50),
+        (2.16, 2.29, 29),
+    ]:
+        m.add(arc_band(0, tau, a, b), move(x=-0.024), g)
+    for i in range(12):
+        angle = i * pi / 6
+        m.tube(50, -0.014, 2 * sin(angle), 2 * cos(angle), 0.034, 0.008, X, n=10)
+    return m.batch()
+
+
+def shutter(t, phase, extent):
+    """Two curved vanes sweep outwards, in the wake of the painted tips."""
+    # Keep the opening on the blade near the hub. At larger radii let it
+    # lag, as if the tips had pulled two curls out of the face of the wheel.
+    radius = np.linspace(0.001, extent, 61)
+    sweep = sin(pi * t)
+    start = phase - sweep * (0.02 + 0.68 * np.clip((radius - 1.35) / 2.6, 0, 1) ** 1.45)
+    end = START + pi + sweep * (0.64 - 0.39 * np.minimum(radius, 4))
+    a = np.linspace(start, end, 65)
+    verts = np.column_stack(
+        (np.zeros(a.size), (radius * np.sin(a)).ravel(), (radius * np.cos(a)).ravel())
+    )
+    i = np.arange(a.size).reshape(a.shape)[:-1, :-1].ravel()
+    j = i + len(radius)
+    faces = np.vstack([np.stack([i, j, i + 1], axis=1), np.stack([i + 1, j, j + 1], axis=1)])
+    return Mesh(verts, faces)
+
+
+def wheel_shell(scene, axle, phase, t):
+    """Let the tyre travel past the lens, then open the wheel behind its blades."""
+    span = CLOSE * max(1, scene.camera.aspect)
+    cover = 1.06 * np.hypot(span, span / scene.camera.aspect) / 2
+    size = 1 + (cover / 1.81 - 1) * ease((t + 1.05) / 1.05)
+    spinning = axle @ rotate(x=-np.degrees(phase))
+    if t < 0:
+        draw(scene, rim(), spinning @ scale(1, size, size))
+    # The gaps narrow and travel out with the rim. Only two gold bearings
+    # remain on the face when the surrounding train leaves the picture.
+    close = ease((t + 1.93) / 1.59)
+    if close < 1:
+        for j in range(12):
+            a = j * pi / 6
+            gap = arc_band(
+                a + 0.089 + 0.12 * close,
+                a + pi / 6 - 0.089 - 0.12 * close,
+                0.385 + 1.415 * close,
+                1.816,
+            )
+            scene.add(gap, spinning @ move(x=-0.033) @ scale(1, size, size), 28)
+    if t <= 0:
+        scene.add(
+            cylinder(n=128),
+            axle @ move(x=-0.05) @ X @ scale(1.86 * size, 1.86 * size, 0.012),
+            51,
+        )
+    else:
+        sector = shutter(t, phase, 1.86 * size)
+        for i in range(2):
+            scene.add(sector, axle @ move(x=-0.044) @ rotate(x=180 * i), 51)
 
 
 @lru_cache(None)
@@ -673,28 +791,31 @@ def panorama():
     return m.batch()
 
 
-def plane(s, t, base):
-    phase = 0.6 + pi * t + 0.84 * t * t
+def plane(s, t, base, reveal=False):
+    phase = START + pi * t + 0.84 * max(0, t - 1) ** 2
     draw(s, aircraft(), base)
-    shaft = base @ move(2.14, 0, 0) @ rotate(x=-np.degrees(phase))
-    draw(s, propeller(), shaft)
-    return (shaft @ np.array([0.15, 0, 1.27, 1]))[:3]
+    axle = base @ move(2.14, 0, 0)
+    if reveal and t < 1:
+        wheel_shell(s, axle, phase, t)
+    return rotor(s, axle, phase)
 
 
 def flight(t, aspect):
-    k = ease(t / 4.5)
-    sweep = ease((t - 0.18) / 4.94)
-    h = 4.93 + 4.3 * k
+    k = ease((t - 0.48) / (4.5 - 0.48))
+    sweep = ease((t - 0.96) / 4.16)
+    # Match the whole rotating face first, including the central axis.
+    # Hold yaw through the sweep, then pull away into the banking shot.
+    h = CLOSE + (9.23 - CLOSE) * ease((t - 0.22) / 4.28)
     c = Camera(
-        target=(2.14 - 2.22 * k + 0.63 * ease((t - 4) / 2), 0, 0.23 * k),
+        target=(2.14 - 2.22 * sweep + 0.63 * ease((t - 4) / 2), 0, 0.23 * k),
         span=h * max(1, aspect),
         az=-61 * sweep,
-        el=8 * k - 6 * ease((t - 3) / 3),
-        roll=6 * sin(k * pi),
-        lens=52 - 17 * k,
+        el=8 * sweep - 6 * ease((t - 3) / 3),
+        roll=6 * sin(sweep * pi),
+        lens=47 - 12 * k,
         aspect=aspect,
     )
-    s = Scene(c, paper=(17, 18, 34, 40, 41, 42, 43, 45, 46, 47, 22, 50), lines=((25, 29),))
+    s = Scene(c, paper=(17, 18, 34, 40, 41, 42, 43, 45, 46, 47, 22, 50, 51), lines=((25, 29),))
     draw(s, panorama(), move(*c.eye))
     draw(s, airspace(), move(-t * 0.82, 0, 0))
     draw(s, cloudbank(), move(-t * 1.5, 0, 0))
@@ -704,12 +825,12 @@ def flight(t, aspect):
         z = sin(i * 2.46) * 4.65
         if abs(z) > 1.85:
             s.add(CUBE, move(x, -1.7, z) @ scale(w, 0.03, 0.026), 46 if i % 3 else 22)
-    bank = 13 * sin(t * 1.32) * k + 27 * ease((t - 4.1) / 1.8)
-    base = move(x=1.89 * ease((t - 4.3) / 1.62), z=k * 0.41 * sin(1.6 * t)) @ rotate(
-        x=bank, y=-6 * sin(t) * k
+    bank = 13 * sin(t * 1.32) * sweep + 27 * ease((t - 4.1) / 1.8)
+    base = move(x=1.89 * ease((t - 4.3) / 1.62), z=sweep * 0.41 * sin(1.6 * t)) @ rotate(
+        x=bank, y=-6 * sin(t) * sweep
     )
-    pin = plane(s, t, base)
-    s.subject = Target(tuple(pin), 0.542)
+    pin = plane(s, t, base, reveal=True)
+    s.subject = Target(tuple(pin), 0.28)
     return s
 
 

@@ -174,6 +174,43 @@ class CutTests(unittest.TestCase):
         self.assertEqual(project.build.at(project.clock.beat(frame - 1)).name, "a")
         self.assertEqual(project.build.at(project.clock.beat(frame)).name, "b")
 
+    def test_whole_wheel_matches_propeller_at_cut(self):
+        # A matching pin velocity alone can hide a cut across the entire frame.
+        for w, h in [(320, 180), (180, 320), (420, 180)]:
+            data = template("montage")
+            data["size"] = [w, h]
+            director = compile_project(data).build
+            cut = director.shots[3].start
+            for style in ("poster", "silhouette"):
+                with self.subTest(size=(w, h), style=style):
+                    r = renderer(w, h, style=style)
+                    left = r.render(director.sample(2, cut))
+                    right = r.render(director(cut))
+                    self.assertGreater(np.ptp(left), 150)
+                    # Tolerate subpixel rasterization along the silhouette.
+                    self.assertLess(np.abs(left.astype(float) - right).mean(), 0.05)
+
+    def test_both_painted_blade_tips_rotate_through_cut(self):
+        data = template("montage")
+        data["size"] = [480, 270]
+        project = compile_project(data)
+        r = renderer(*project.size, preset="draft")
+        y, x = np.indices((270, 480))
+        z = (134.5 - y) + 1j * (x - 239.5)
+        angles = []
+        for frame in range(267, 274):
+            scene = project(project.clock.beat(frame))
+            labels = r.visibility(scene)[1]
+            # Gold stripes on the two tips, excluding the stationary hub.
+            tips = z[(labels == 50) & (np.abs(z) > 75)]
+            self.assertGreater(tips.size, 350)
+            self.assertLess(abs(tips.mean()), 1)
+            # Squaring merges diametrically opposite directions.
+            angles.append(np.angle(np.mean(tips**2)))
+        # One revolution per second at 30 fps, without a phase jump or reversal.
+        increments = np.diff(np.unwrap(angles)) / 2
+        np.testing.assert_allclose(increments, 2 * np.pi / 30, atol=0.02)
+
     def test_cue_sheet(self):
         p = compile_project(template("montage"))
         report = p.validate()
