@@ -1,6 +1,12 @@
 # Inkbeat
 
-用 Python 按拍编排 3D 黑白剪影动画。给定一首歌的 BPM、三角网格和一个镜头函数，就能导出带声音的 MP4。可用来试运镜、做音乐短片、设计形状匹配转场。
+用 Python 按节拍编排三维动画。写一次镜头函数，即可选择 CPU 黑白剪影或 Blender Workbench 彩色预演，最后用 FFmpeg 导出 MP4。
+
+[快速开始](#先跑一遍) · [模块与开发验证](docs/architecture.md) · [Agent Skill](.agents/skills/inkbeat/SKILL.md) · [Roadmap](ROADMAP.md)
+
+[![同一时刻的剪影、平涂、Studio 和 MatCap](docs/backends.jpg)](docs/backends.mp4)
+
+**[播放四格对照样片](docs/backends.mp4)** · 4 秒，120 BPM。左上为剪影，右上为平涂，左下为 Studio，右下为 MatCap。四格共用[星轨仪镜头](examples/orrery.py)和拍位。参阅 [Blender 运行说明](docs/blender.md) 可在本地复现。
 
 [![星轨仪，月牙前后穿行的行星](docs/orrery.gif)](docs/orrery.mp4)
 
@@ -10,7 +16,7 @@
 
 ## 先跑一遍
 
-需要 Python 3.10+、C++17 编译器和带 libx264、AAC 的 FFmpeg。Python 依赖只有 NumPy。示例直接用 CPU 渲染，Blender 可选。已在 Apple Silicon、Python 3.12 和 Apple Clang 上验证。
+需要 Python 3.10+、C++17 编译器和带 libx264、AAC 的 FFmpeg。核心 Python 依赖只有 NumPy。默认剪影在 CPU 上运行，彩色预演需要 Blender 和图形设备。已在 Apple Silicon、Python 3.12、Apple Clang 和 Blender 5.3.1 上验证。
 
 macOS 可用 `xcode-select --install` 和 `brew install ffmpeg` 补齐工具。Linux 可使用 g++ 和 FFmpeg，目前未实机验证。
 
@@ -25,7 +31,7 @@ python -m examples.orrery
 
 用已登录的 GitHub CLI 克隆私有库。已在仓库内时从创建虚拟环境开始。用 uv 也可以直接在仓库根目录运行 `uv run python -m examples.orrery`。
 
-打开 **`out/orrery.mp4`**。首次渲染会将 [raster.cpp](inkbeat/raster.cpp) 编译到 `~/.cache/inkbeat`，后续复用本机缓存。可通过 `CXX` 指定编译器路径，通过 `INKBEAT_CACHE` 指定自己的可写缓存目录。每次成功导出会替换同名 MP4。
+打开 **`out/orrery.mp4`**。首次渲染会将 [raster.cpp](inkbeat/renderers/raster.cpp) 编译到 `~/.cache/inkbeat`，后续复用本机缓存。可通过 `CXX` 指定编译器路径，通过 `INKBEAT_CACHE` 指定自己的可写缓存目录。每次成功导出会替换同名 MP4。
 
 | 想看什么 | 在仓库根目录执行 | 输出 |
 | --- | --- | --- |
@@ -36,6 +42,12 @@ python -m examples.orrery
 | 换自己的音乐 | `python -m examples.orrery --audio music.wav --bpm 138 --out out/music.mp4` | `out/music.mp4` |
 
 音频从开头播放，素材的第一拍应放在第 0 秒。BPM 由你指定，音频原速播放，超出画面的部分截断，较短时补静音。变速歌曲或弱起可在镜头函数里自己映射时间。只想看画面可以加 `--silent`。用 `--help` 查看星轨仪的全部选项。
+
+## 在 Agent 中使用
+
+项目内置 [Inkbeat Skill](.agents/skills/inkbeat/SKILL.md)。在支持项目 Skill 的客户端打开仓库后，可以用下面的请求开始。其他 Agent 可以直接读取这个文件。
+
+> 用 $inkbeat 把钟摆变日出示例的山脊留白减细，保持第 4 拍交接。另存预览，检查切点前后各两帧。
 
 ## 写第一个镜头
 
@@ -83,16 +95,30 @@ video("out/basic.mp4", Renderer(pen=3), shot, beats=8, clock=Clock(bpm=120))
 new_center, new_radius = new_camera.match(old_camera, old_center, old_radius)
 ```
 
-这个计算会保留屏幕中心点和投影半径。两个镜头的长宽比需要一致。任意立体物体还要匹配朝向、轮廓和速度。示例通过收起吊线、把刻度移出画面、再拉开前后景来完成交接。测试会把两边交接时刻的灰度帧逐像素对比。
+这个计算会保留圆心的屏幕位置和投影半径。两个镜头的长宽比需要一致。任意立体物体还要匹配朝向、轮廓和速度。示例通过收起吊线、把刻度移出画面、再拉开前后景来完成交接。测试会把两边交接时刻的灰度帧逐像素对比。
+
+## 将多个镜头交给 Director
+
+```python
+from examples.match_cut import swing, sunrise
+from inkbeat import Director, Renderer, Shot, video
+
+film = Director(Shot("pendulum", 0, swing), Shot("sunrise", 4, sunrise))
+assert film.at(4).name == "sunrise"
+video("out/two-shots.mp4", Renderer(), film, beats=8)
+```
+
+镜头函数收到的是全片绝对拍位。第 4 拍属于第二镜，函数收到的仍然是 4。可以通过 `film(4.5)` 单独取景。原有的单镜头函数与 `Renderer()` 用法继续支持。
 
 ## 再往下做
 
+- [动画编排和剪影渲染分别改哪里](docs/architecture.md)
 - [导入 Blender 的模型和动作](docs/blender.md) · [导出脚本](tools/export_blender.py) · [转台示例](examples/turntable.py)
-- [动作、相机与节拍](inkbeat/motion.py) · [基础几何体和网格](inkbeat/mesh.py) · [渲染入口](inkbeat/render.py) · [视频封装](inkbeat/video.py)
+- [动画](inkbeat/animation.py) · [相机](inkbeat/camera.py) · [节拍](inkbeat/timeline.py) · [基础几何](inkbeat/mesh.py) · [后端接口](inkbeat/renderers/__init__.py) · [视频输出](inkbeat/video.py)
 - 要按拍设置镜头关键帧，可在 `shot(beat)` 里写 `az, span = track(beat, [(0,-90,7), (3,-30,5), (8,20,8)])`，然后把两个值传入 `Camera`。从 `inkbeat` 导入 `track`，它使用三次插值，区间外保持首尾值。
 - 只需要单帧时，`Renderer().render(shot(2.5))` 会返回形状为 `(height, width)` 的 uint8 灰度数组。批量渲染直接向 FFmpeg 传帧，无需落盘图像序列。
-- 在仓库根目录运行 `python -m unittest discover -s tests -v`。视频测试需要 ffprobe。用 `sh tools/previews.sh` 可重新生成本页所有预览，会写入 `docs/`。
+- 在仓库根目录运行 `python -m unittest discover -s tests -v`。视频测试需要 ffprobe。用 `sh tools/previews.sh` 可重建剪影预览，会写入 `docs/`。四格对照另用 `sh tools/compare.sh` 生成到 `out/comparison/`。
 
 ### 适用范围
 
-这是从一部剪影短片的制作流程提炼出来的代码工具，适合需要反复调整机位、遮挡和音乐节奏的镜头。它只处理不透明三角形和黑白关系。动作编排、骨骼绑定、材质灯光和音乐分析仍由创作者或外部工具完成。仓库只包含通用代码和原创演示，未打包原片工程、角色模型、歌曲或第三方素材。
+Inkbeat 适合反复调整机位、空间遮挡和音乐节奏。当前支持不透明三角网格、指定 BPM、手工编排和单音轨。分段缓存、自动节拍检测、骨骼绑定及完整材质管线仍在[规划](ROADMAP.md)中。仓库只包含通用代码和原创演示，未打包原片工程、角色模型或歌曲。

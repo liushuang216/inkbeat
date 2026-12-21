@@ -6,7 +6,22 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from inkbeat import Camera, Mesh, Renderer, Scene, box, move, rotate, scale, track, video
+from inkbeat import (
+    Camera,
+    Director,
+    Mesh,
+    Renderer,
+    Scene,
+    Shot,
+    box,
+    match_disc,
+    move,
+    rotate,
+    scale,
+    track,
+    video,
+)
+from inkbeat.animation import ease
 
 from .sound import score
 
@@ -34,11 +49,6 @@ def terrain(seed, height):
         if i:
             faces.extend([[j - 2, j - 1, j], [j, j - 1, j + 1]])
     return Mesh(points, faces)
-
-
-def ease(t):
-    u = min(1, max(0, t))
-    return u * u * (3 - 2 * u)
 
 
 def facing(cam, center):
@@ -82,27 +92,28 @@ def pendulum(b):
 def transfer():
     old, center, _ = pendulum(4)
     new = Camera(span=5, az=-90, lens=36)
-    return new.match(old, center, radius)
+    return match_disc(old, new, center, radius)
 
 
 sun, sun_radius = transfer()
 
 
-def shot(b):
-    if b < 4:
-        cam, center, arm = pendulum(b)
-        s = Scene(cam)
-        s.add(circle, facing(cam, center) @ scale(radius))
-        # The cord withdraws through the top edge and the dial leaves the frame.
-        gone = ease((b - 3) / 0.9)
-        length = (1 - gone) * 3.65
-        if length > 0:
-            s.add(bar, arm @ move(0, 0, 1.41 - length / 2) @ scale(0.027, 0.027, length))
-        for k in range(-12, 13):
-            tick = move(0, 0, 2.06) @ rotate(y=k * 3) @ move(0, 0, -2.91 - 0.85 * gone)
-            s.add(bar, tick @ scale(0.026, 0.03, 0.17 if k % 4 == 0 else 0.068))
-        return s
+def swing(b):
+    cam, center, arm = pendulum(b)
+    s = Scene(cam)
+    s.add(circle, facing(cam, center) @ scale(radius))
+    # The cord withdraws through the top edge and the dial leaves the frame.
+    gone = ease((b - 3) / 0.9)
+    length = (1 - gone) * 3.65
+    if length > 0:
+        s.add(bar, arm @ move(0, 0, 1.41 - length / 2) @ scale(0.027, 0.027, length))
+    for k in range(-12, 13):
+        tick = move(0, 0, 2.06) @ rotate(y=k * 3) @ move(0, 0, -2.91 - 0.85 * gone)
+        s.add(bar, tick @ scale(0.026, 0.03, 0.17 if k % 4 == 0 else 0.068))
+    return s
 
+
+def sunrise(b):
     t = ease((b - 4) / 4)
     cam = Camera(
         target=(-0.85 * t, 0, -0.76 * t), span=5 + 4 * t, az=-90 + 13 * t, lens=36 + 8 * t
@@ -119,6 +130,9 @@ def shot(b):
         for side in (-1, 1):
             s.add(wing, bird @ scale(side, 1, 1) @ rotate(y=22 * sin(tau * b + i)), 3)
     return s
+
+
+shot = Director(Shot("pendulum", 0, swing), Shot("sunrise", 4, sunrise))
 
 
 if __name__ == "__main__":

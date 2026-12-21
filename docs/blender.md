@@ -61,3 +61,37 @@ video("out/body.mp4", Renderer(), shot, beats=clock.beat(120), clock=clock)
 ## 已有自己的网格
 
 `Mesh(vertices, faces)` 接受 N×3 的有限浮点坐标和 M×3 从 0 开始的整数三角形索引。坐标系为 Z 轴向上。也可以从其他工具用 `numpy.savez_compressed(path, vertices=vertices, faces=faces)` 导出，再通过 `Mesh.load(path)` 读取。无需安装 Blender。
+
+## 从 Inkbeat 到 Blender Workbench
+
+也可以让 Blender 直接渲染 Inkbeat 提供的相机和网格。这个实验后端依赖 Blender 内置 Python 和可用的图形设备，需让后台进程能在 PATH 中找到 FFmpeg。这里的 `-b` 表示无窗口运行，Workbench 仍需图形设备。
+
+在仓库根目录设置上面的 `BLENDER` 变量，然后执行下面的命令。
+
+```sh
+"$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P examples/workbench.py -- --light FLAT --out out/flat.mp4
+```
+
+[示例](../examples/workbench.py)复用星轨仪的 `shot` 和钟声。参数 `--light` 支持 `FLAT`、`STUDIO` 和 `MATCAP`，默认 STUDIO。可加 `--beats 1` 快速检查起始镜头。脚本在临时场景里逐帧构建物体，读取显示变换后的 RGB 并清理场景。适合短预览，大网格和长片会有明显的逐帧构建与临时 PNG 读写开销。
+
+```python
+from inkbeat.renderers import WorkbenchRenderer
+
+renderer = WorkbenchRenderer(
+    640, 360, light="FLAT",
+    palette={0: (0.02, 0.04, 0.08), 1: (0.92, 0.65, 0.27)},
+)
+```
+
+组号 0 决定背景，未指定的组沿用组 1。颜色是 0 到 1 的线性 RGB。这里重建的是三角网格、物体变换和相机。原始 Blender 材质、灯光与骨骼没有随 NPZ 传入。剪影的 `paper` 组在这里是实际物体，可以给它分配独立的颜色。
+
+### 验证与对照
+
+```sh
+"$BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  -P tests/workbench_check.py
+BLENDER="$BLENDER" sh tools/compare.sh
+```
+
+第一条检查三种模式的偏心投影和资源清理。在启用仓库 Python 环境后，第二条将相同的八拍镜头分别渲染并合成 `out/comparison/backends.mp4`。只给合成视频保留一条音轨。缺少 GPU 或 Metal 权限时，可独立运行 `python -m examples.orrery` 查看 CPU 剪影。

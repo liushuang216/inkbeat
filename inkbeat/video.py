@@ -6,10 +6,28 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from .motion import Clock
+from .audio import soundtrack_args
+from .renderers import FrameRenderer
+from .timeline import Clock
 
 
-def video(path, renderer, shot, *, beats, clock=None, audio=None, samples=1, shutter=0.5):
+def _checked_frame(image, shape):
+    if not isinstance(image, np.ndarray) or image.dtype != np.uint8 or image.shape != shape:
+        raise ValueError(f"Expected a uint8 renderer frame of shape {shape}")
+    return image
+
+
+def video(
+    path,
+    renderer: FrameRenderer,
+    shot,
+    *,
+    beats,
+    clock=None,
+    audio=None,
+    samples=1,
+    shutter=0.5,
+):
     """Call shot(absolute_beat) at each sample. Sound starts at beat 0."""
     if not isinstance(samples, int) or not 1 <= samples <= 64 or not 0 <= shutter <= 1:
         raise ValueError("Use 1..64 temporal samples and shutter in 0..1")
@@ -20,8 +38,11 @@ def video(path, renderer, shot, *, beats, clock=None, audio=None, samples=1, shu
     path = Path(path).resolve()
     if path.suffix.lower() != ".mp4":
         raise ValueError("Output path must end in .mp4")
-    if audio is not None and Path(audio).resolve() == path:
-        raise ValueError("Use a separate output file")
+    pixel_format = getattr(renderer, "pixel_format", "gray")
+    if pixel_format not in ("gray", "rgb24"):
+        raise ValueError("Use gray or rgb24 frames")
+    shape = (renderer.height, renderer.width) + ((3,) if pixel_format == "rgb24" else ())
+    music = soundtrack_args(audio, path, count, clock.fps)
     path.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         "ffmpeg",
@@ -31,7 +52,7 @@ def video(path, renderer, shot, *, beats, clock=None, audio=None, samples=1, shu
         "-f",
         "rawvideo",
         "-pix_fmt",
-        "gray",
+        pixel_format,
         "-s",
         f"{renderer.width}x{renderer.height}",
         "-r",
@@ -39,21 +60,10 @@ def video(path, renderer, shot, *, beats, clock=None, audio=None, samples=1, shu
         "-i",
         "pipe:0",
     ]
-    if audio is not None:
-        cmd += [
-            "-i",
-            str(Path(audio).resolve()),
-            "-map",
-            "0:v:0",
-            "-map",
-            "1:a:0",
-            "-c:a",
-            "aac",
-            "-af",
-            "apad",
-            "-t",
-            str(count / clock.fps),
-        ]
+    cmd += music
+    # Some arm64 x264 builds corrupt chroma in B-frames of tiny RGB thumbnails.
+    if pixel_format == "rgb24" and min(renderer.width, renderer.height) < 32:
+        cmd += ["-bf", "0"]
     cmd += ["-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
     offsets = ((np.arange(samples) + 0.5) / samples - 0.5) * shutter
     with TemporaryDirectory(dir=path.parent) as folder:
@@ -62,11 +72,13 @@ def video(path, renderer, shot, *, beats, clock=None, audio=None, samples=1, shu
             try:
                 for frame in range(count):
                     if samples == 1:
-                        img = renderer.render(shot(clock.beat(frame)))
+                        img = _checked_frame(renderer.render(shot(clock.beat(frame))), shape)
                     else:
-                        acc = np.zeros((renderer.height, renderer.width), np.float32)
+                        acc = np.zeros(shape, np.float32)
                         for offset in offsets:
-                            acc += renderer.render(shot(clock.beat(max(0, frame + offset))))
+                            acc += _checked_frame(
+                                renderer.render(shot(clock.beat(max(0, frame + offset)))), shape
+                            )
                         img = np.rint(acc / samples).astype(np.uint8)
                     proc.stdin.write(img.tobytes())
                 proc.stdin.close()

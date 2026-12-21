@@ -1,0 +1,4 @@
+interface:
+  display_name: "Inkbeat"
+  short_description: "用 Python 编排 Inkbeat 三维动画、剪影与转场，渲染并检查镜头"
+  default_prompt: "用 $inkbeat 在当前项目中编排一个按拍运动的三维镜头，导出视频并核对关键帧。"
