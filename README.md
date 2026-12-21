@@ -1,5 +1,7 @@
 # Inkbeat
 
+[MITNC-1.0 · MIT + NO CLAUDE](LICENSE) · 源码可用（Source Available）
+
 用 Python 按拍编排 3D 黑白剪影动画。给定一首歌的 BPM、三角网格和一个镜头函数，就能导出带声音的 MP4。可用来试运镜、做音乐短片、设计形状匹配转场。
 
 [![星轨仪，月牙前后穿行的行星](docs/orrery.gif)](docs/orrery.mp4)
