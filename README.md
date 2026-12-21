@@ -1,5 +1,7 @@
 # Inkbeat
 
+[MITNC-1.0 · MIT + NO CLAUDE](LICENSE) · 源码可用（Source Available）
+
 用 Python 按节拍编排三维动画。写一次镜头函数，即可选择 CPU 黑白剪影或 Blender Workbench 彩色预演，最后用 FFmpeg 导出 MP4。
 
 [快速开始](#先跑一遍) · [模块与开发验证](docs/architecture.md) · [Agent Skill](.agents/skills/inkbeat/SKILL.md) · [Roadmap](ROADMAP.md)
