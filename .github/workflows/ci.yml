@@ -7,6 +7,34 @@ permissions:
   contents: read
 
 jobs:
+  blender:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Blender 5.3.1 and check the official Linux archive
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          archive=blender-5.3.1-linux-x64.tar.xz
+          curl -fsSL --retry 3 "https://download.blender.org/release/Blender5.3/$archive" -o "$archive"
+          echo "32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe  $archive" | sha256sum -c -
+          tar -xf "$archive"
+          echo "BLENDER=$PWD/blender-5.3.1-linux-x64/blender" >> "$GITHUB_ENV"
+      - name: Bake, reopen and render using both the CLI and the extracted kit
+        run: |
+          set -euo pipefail
+          python -m pip install -e . uv
+          python tests/native_check.py
+          python tests/timeline_check.py
+          python -m tools.package_alpha --output "$RUNNER_TEMP/artifacts"
+          python tests/kit_check.py "$RUNNER_TEMP"/artifacts/*-blender.zip
+
   cpu:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -37,7 +65,12 @@ jobs:
           source "$RUNNER_TEMP/check/bin/activate"
           python -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
+          inkbeat --version
           inkbeat doctor
+          inkbeat blender apply --help
+          inkbeat catalog camera/orbit --json > catalog.json
+          python -c "import json; assert json.load(open('catalog.json'))[0]['court']['camera']['use']=='camera/orbit'"
+          inkbeat validate --python "$GITHUB_WORKSPACE/examples/occlusion_check.py" --visibility-group 1 --allow-occlusion 43:53 --strict
           inkbeat init journey --template montage
           inkbeat validate journey
           inkbeat init demo --use camera/dolly-zoom

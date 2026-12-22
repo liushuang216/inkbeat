@@ -82,9 +82,3 @@ class Camera:
             raise ValueError("Depth must be positive")
         span = 36 * depth / self.lens
         return self.eye + self.axes @ [(u - 0.5) * span, (0.5 - v) * span / self.aspect, -depth]
-
-    def match(self, previous, point, radius, depth=None):
-        """Match the image position and size of a camera-facing disc."""
-        from ..editing.transitions import match_disc
-
-        return match_disc(previous, self, point, radius, depth)

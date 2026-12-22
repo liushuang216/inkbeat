@@ -6,22 +6,9 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from inkbeat import (
-    Camera,
-    Director,
-    Mesh,
-    Renderer,
-    Scene,
-    Shot,
-    box,
-    match_disc,
-    move,
-    rotate,
-    scale,
-    track,
-    video,
-)
+from inkbeat import Camera, Director, Shot, matching, move, rotate, scale, track
 from inkbeat.animation import ease
+from inkbeat.portable import Mesh, Scene, SilhouetteRenderer, box, video
 
 from .sound import score
 
@@ -92,7 +79,7 @@ def pendulum(b):
 def transfer():
     old, center, _ = pendulum(4)
     new = Camera(span=5, az=-90, lens=36)
-    return match_disc(old, new, center, radius)
+    return matching.disc(old, new, center, radius)
 
 
 sun, sun_radius = transfer()
@@ -139,4 +126,4 @@ if __name__ == "__main__":
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / "bells.wav"
         score(path, 120)
-        print(video("out/match.mp4", Renderer(), shot, beats=8, audio=path))
+        print(video("out/match.mp4", SilhouetteRenderer(), shot, beats=8, audio=path))

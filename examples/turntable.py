@@ -4,7 +4,8 @@ import argparse
 
 import numpy as np
 
-from inkbeat import Camera, Mesh, Renderer, Scene, move, scale, video
+from inkbeat import Camera, move, scale
+from inkbeat.portable import Mesh, Scene, SilhouetteRenderer, video
 
 
 def turntable(mesh):
@@ -26,4 +27,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mesh")
     args = parser.parse_args()
-    print(video("out/turntable.mp4", Renderer(), turntable(Mesh.load(args.mesh)), beats=8))
+    print(
+        video(
+            "out/turntable.mp4", SilhouetteRenderer(), turntable(Mesh.load(args.mesh)), beats=8
+        )
+    )

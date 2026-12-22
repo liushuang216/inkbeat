@@ -1,21 +1,12 @@
-"""Inkbeat — Programmable Cinematography & Animation Toolkit."""
+"""Inkbeat — Programmable cinematography for Blender."""
 
-from . import camera
+__version__ = "0.3.0a3"
+
 from .animation import move, performance, rotate, scale, track
-from .cinematography import Camera, composition
+from .cinematography import Camera, camera, composition
 from .cinematography.camera import Target
-from .core import Scene
-from .director import Director, Shot
-from .editing import montage, rhythm
+from .editing import Clock, Director, Shot, matching, rhythm, transitions
 from .library import catalog, lookup
-from .mesh import Mesh, box, ring, sphere
-from .projects import Project, compile_project, load_project, template
-from .renderers import FrameRenderer, SilhouetteRenderer
-from .timeline import Clock
-from .transitions import match_disc
-from .video import video
-
-Renderer = SilhouetteRenderer
 
 __all__ = [
     "Camera",
@@ -24,28 +15,15 @@ __all__ = [
     "Target",
     "catalog",
     "lookup",
-    "Project",
-    "compile_project",
-    "load_project",
-    "template",
     "Clock",
     "performance",
     "rhythm",
-    "montage",
+    "matching",
+    "transitions",
     "Director",
     "Shot",
-    "FrameRenderer",
-    "SilhouetteRenderer",
-    "match_disc",
-    "Mesh",
-    "Renderer",
-    "Scene",
-    "box",
     "move",
-    "ring",
     "rotate",
     "scale",
-    "sphere",
     "track",
-    "video",
 ]

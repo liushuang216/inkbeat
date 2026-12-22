@@ -1,10 +1,21 @@
 """Explicit, offline catalog. Only decorated built-ins can be called from JSON."""
 
+import json
+from copy import deepcopy
 from dataclasses import dataclass
+from functools import lru_cache
 from inspect import signature
 from math import isfinite
 from numbers import Real
+from pathlib import Path
 from typing import Callable
+
+
+@lru_cache(maxsize=1)
+def _court():
+    # Native Blender and CPU previews use distinct scenes with the same presets.
+    path = Path(__file__).with_name("projects") / "court.json"
+    return json.loads(path.read_text(encoding="utf8"))
 
 
 def number(value, label, *, positive=False):
@@ -37,9 +48,12 @@ class Technique:
                 continue
             fields[key] = {
                 "type": "integer" if key in ("trim", "group", "direction") else "number",
-                "default": arg.default,
                 "unit": _UNITS[key],
             }
+            if arg.default is None:
+                fields[key]["derived_from"] = "composition.fill"
+            else:
+                fields[key]["default"] = arg.default
         return fields
 
     def describe(self):
@@ -52,6 +66,7 @@ class Technique:
             check=self.check,
             parameters=self.parameters(),
             example=shots[-1],
+            court=deepcopy(_court().get(self.id)),
             shots=shots,
             preview=f"docs/clips/{self.id.replace('/', '-')}.mp4",
             source=f"{self.build.__module__}.{self.build.__name__}",
@@ -60,9 +75,8 @@ class Technique:
     def shots(self):
         if not self.id.startswith("transition/"):
             return [self.example()]
-        from .projects.recipe import template
-
-        timeline = template("montage")["shots"]
+        path = Path(__file__).with_name("projects") / "montage.json"
+        timeline = json.loads(path.read_text(encoding="utf8"))["shots"]
         idx = next(
             (
                 i
@@ -141,7 +155,16 @@ def catalog(query=""):
         t
         for key, t in sorted(_registry.items())
         if query.casefold()
-        in " ".join((key, t.title, t.build.__doc__, t.avoid, t.check)).casefold()
+        in " ".join(
+            (
+                key,
+                t.title,
+                t.build.__doc__,
+                t.avoid,
+                t.check,
+                _court().get(key, {}).get("note", ""),
+            )
+        ).casefold()
     ]
 
 

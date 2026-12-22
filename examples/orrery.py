@@ -7,20 +7,8 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from inkbeat import (
-    Camera,
-    Clock,
-    Mesh,
-    Renderer,
-    Scene,
-    box,
-    move,
-    ring,
-    rotate,
-    scale,
-    sphere,
-    video,
-)
+from inkbeat import Camera, Clock, move, rotate, scale
+from inkbeat.portable import Mesh, Scene, SilhouetteRenderer, box, ring, sphere, video
 
 from .sound import score
 
@@ -131,7 +119,7 @@ def main():
     if args.width % 32 or args.width < 32 or not 20 <= args.bpm <= 400:
         parser.error("Use a positive multiple of 32 for width and BPM in 20..400")
     clock = Clock(args.bpm, args.fps)
-    renderer = Renderer(args.width, args.width * 9 // 16, pen=args.width / 360)
+    renderer = SilhouetteRenderer(args.width, args.width * 9 // 16, pen=args.width / 360)
     with TemporaryDirectory() as tmp:
         music = args.audio
         if not args.silent and music is None:

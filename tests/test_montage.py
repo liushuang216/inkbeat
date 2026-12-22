@@ -9,20 +9,10 @@ from pathlib import Path
 
 import numpy as np
 
-from inkbeat import (
-    Camera,
-    Director,
-    Project,
-    Scene,
-    Shot,
-    Target,
-    box,
-    compile_project,
-    montage,
-    template,
-)
+from inkbeat import Camera, Director, Shot, Target, matching, transitions
 from inkbeat.cli import main
-from inkbeat.editing.montage import screen_mark
+from inkbeat.editing.matching import screen_mark
+from inkbeat.portable import Project, Scene, box, compile_project, template
 from inkbeat.rendering import renderer
 
 
@@ -57,13 +47,13 @@ class CutTests(unittest.TestCase):
                     subject=Target((1, -1, 0.4 * t), 1.8),
                 ).add(box())
 
-            for method in (montage.match_shape, montage.match_motion):
+            for method in (matching.projection, matching.motion):
                 d = Director(
                     Shot("first", 0, out), Shot("second", 2, incoming, method(window=1))
                 )
                 self.assertIs(d.at(2), d.shots[1])
                 np.testing.assert_allclose(screen_mark(out(2)), screen_mark(d(2)), atol=1e-10)
-                if method == montage.match_motion:
+                if method == matching.motion:
                     h = 1e-5
                     v_left = (screen_mark(d(2)) - screen_mark(d(2 - h))) / h
                     v_right = (screen_mark(d(2 + h)) - screen_mark(d(2))) / h
@@ -80,7 +70,7 @@ class CutTests(unittest.TestCase):
             b = Scene(Camera(roll=-16, lens=80, aspect=width / height)).add(box(), group=4)
             d = Director(
                 Shot("a", 0, lambda t, a=a: a),
-                Shot("b", 2, lambda t, b=b: b, montage.occlusion()),
+                Shot("b", 2, lambda t, b=b: b, transitions.occlusion()),
             )
             r = renderer(width, height, preset="draft")
             np.testing.assert_array_equal(r.render(d.sample(0, 2)), r.render(d(2)))
@@ -100,7 +90,7 @@ class CutTests(unittest.TestCase):
 
             d = Director(
                 Shot("a", 0, wide),
-                Shot("b", 2, long, montage.whip_pan(window=2, travel=0.8 * sign)),
+                Shot("b", 2, long, transitions.whip_pan(window=2, travel=0.8 * sign)),
             )
             for beat, source in [(1.9, wide), (2.01, long)]:
                 np.testing.assert_array_equal(d(beat).camera.eye, source(beat).camera.eye)
@@ -120,35 +110,35 @@ class CutTests(unittest.TestCase):
 
         a = Shot("a", 0, build)
         with self.assertRaisesRegex(ValueError, "incoming"):
-            Director(Shot("bad", 0, build, montage.occlusion()))
+            Director(Shot("bad", 0, build, transitions.occlusion()))
         with self.assertRaisesRegex(ValueError, "subject"):
-            Director(a, Shot("b", 1, build, montage.match_shape()))
+            Director(a, Shot("b", 1, build, matching.projection()))
         with self.assertRaisesRegex(ValueError, "overlap"):
             Director(
                 a,
-                Shot("b", 1, build, montage.whip_pan()),
-                Shot("c", 2, build, montage.occlusion()),
+                Shot("b", 1, build, transitions.whip_pan()),
+                Shot("c", 2, build, transitions.occlusion()),
             )
         with self.assertRaisesRegex(ValueError, "exceeds"):
-            Project(Director(a, Shot("b", 1, build, montage.occlusion())), 1.5)
+            Project(Director(a, Shot("b", 1, build, transitions.occlusion())), 1.5)
         for method in (
-            montage.match_shape,
-            montage.match_motion,
-            montage.occlusion,
-            montage.whip_pan,
+            matching.projection,
+            matching.motion,
+            transitions.occlusion,
+            transitions.whip_pan,
         ):
             with self.assertRaises(ValueError):
                 method(window=0)
         with self.assertRaises(ValueError):
-            montage.whip_pan(travel=0)
+            transitions.whip_pan(travel=0)
         with self.assertRaises(ValueError):
-            montage.occlusion(direction=0)
+            transitions.occlusion(direction=0)
         with self.assertRaises(ValueError):
-            montage.occlusion(group=256)
+            transitions.occlusion(group=256)
 
     def test_catalog_init_and_schema_validation(self):
         with tempfile.TemporaryDirectory() as d, redirect_stdout(io.StringIO()):
-            self.assertEqual(main(["init", d, "--use", "transition/match-motion"]), 0)
+            self.assertEqual(main(["init", d, "--use", "transition/motion"]), 0)
             data = json.loads((Path(d) / "shot.json").read_text())
             self.assertEqual(len(data["shots"]), 2)
             self.assertNotIn("transition", data["shots"][0])
@@ -167,7 +157,7 @@ class CutTests(unittest.TestCase):
             return Scene(subject=Target()).add(box())
 
         project = Project(
-            Director(Shot("a", 0, build), Shot("b", 2.01, build, montage.match_shape())), 4
+            Director(Shot("a", 0, build), Shot("b", 2.01, build, matching.projection())), 4
         )
         frame = project.validate()["edits"][0]["frame"]
         self.assertEqual(frame, 25)

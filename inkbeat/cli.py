@@ -9,11 +9,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import __version__, native
 from .library import catalog, lookup
 from .projects import TEMPLATES, Project, compile_project, load_project, template
 from .projects.schema import project_schema
 from .rendering import QUALITY
 from .rendering.review import check_movie
+from .visibility import intervals
 from .visual import STYLES
 
 
@@ -26,9 +28,16 @@ def blender():
 
 def parser():
     cli = argparse.ArgumentParser(prog="inkbeat", description=__doc__)
+    cli.add_argument("--version", action="version", version=f"Inkbeat {__version__}")
     sub = cli.add_subparsers(dest="action", required=True)
-    sub.add_parser("schema", help="Print JSON Schema for a v1 project")
-    sub.add_parser("doctor", help="Locate optional and required programs")
+    native.register(
+        sub.add_parser(
+            "blender", help="Inspect .blend or .glb, add a camera, or preview a .blend as MP4"
+        )
+    )
+    sub.add_parser("schema", help="Print the JSON Schema for shot.json")
+    p = sub.add_parser("doctor", help="Locate optional and required programs")
+    p.add_argument("--for", dest="route", choices=["cpu", "blender"], default="cpu")
     p = sub.add_parser("catalog", help="Find a technique by ID, name or creative intent")
     p.add_argument("query", nargs="?", default="")
     p.add_argument("--json", action="store_true")
@@ -51,6 +60,22 @@ def parser():
             action="store_true",
             help="Execute a trusted .py file exporting project = Project(...)",
         )
+        if cmd == "validate":
+            p.add_argument(
+                "--visibility-group",
+                action="append",
+                type=int,
+                default=[],
+                help="Measure visibility of a group on every frame. Repeat for a union",
+            )
+            p.add_argument(
+                "--allow-occlusion",
+                action="append",
+                default=[],
+                metavar="FIRST:LAST",
+                help="Allow full occlusion on inclusive zero-based output frames",
+            )
+            p.add_argument("--strict", action="store_true", help="Exit 1 on warnings")
         if cmd == "check":
             p.add_argument("movie", type=Path)
         if cmd == "render":
@@ -83,6 +108,9 @@ def read_input(args):
 
 
 def run(args, argv, inside_blender):
+    if args.action == "blender":
+        show(native.run(argv[1:], blender()))
+        return 0
     if args.action == "schema":
         show(project_schema())
         return 0
@@ -107,7 +135,8 @@ def run(args, argv, inside_blender):
             blender=blender(),
         )
         show(env)
-        return int(not all(env[k] for k in ("cxx", "ffmpeg", "ffprobe")))
+        required = ("blender",) if args.route == "blender" else ("cxx", "ffmpeg", "ffprobe")
+        return int(not all(env[k] for k in required))
     if args.action == "init":
         data = template(args.template)
         if args.use:
@@ -115,6 +144,13 @@ def run(args, argv, inside_blender):
         for k in ["camera", "composition"]:
             if value := getattr(args, k):
                 data["shots"][0][k] = {"use": value}
+        for shot in data["shots"]:
+            for field in ("camera", "composition", "motion", "rhythm", "transition"):
+                if field in shot:
+                    block = shot[field]
+                    for key, meta in lookup(block["use"]).parameters().items():
+                        if "default" in meta:
+                            block.setdefault(key, meta["default"])
         compile_project(data).validate()
         dst = args.directory / "shot.json"
         dst.parent.mkdir(exist_ok=True, parents=True)
@@ -131,7 +167,7 @@ def run(args, argv, inside_blender):
         binary = blender()
         if not binary:
             raise ValueError("Set BLENDER to the Blender executable")
-        script = Path(__file__).with_name("_blender_cli.py")
+        script = Path(__file__).with_name("blender_cli.py")
         return subprocess.call(
             [
                 binary,
@@ -148,8 +184,12 @@ def run(args, argv, inside_blender):
         )
     project = read_input(args)
     if args.action == "validate":
-        show(project.validate())
-        return 0
+        report = project.validate(
+            visibility_groups=args.visibility_group,
+            allow_occlusion=intervals(args.allow_occlusion),
+        )
+        show(report)
+        return int(args.strict and bool(report["warnings"]))
     if args.action == "check":
         result = check_movie(project, args.movie)
         show(result)

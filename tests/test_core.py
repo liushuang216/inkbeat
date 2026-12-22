@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from examples import match_cut
-from inkbeat import Camera, Clock, Mesh, Renderer, Scene, box, move, rotate, scale, track
+from inkbeat import Camera, Clock, move, rotate, scale, track
+from inkbeat.portable import Mesh, Scene, SilhouetteRenderer, box
 
 
 class MotionTests(unittest.TestCase):
@@ -20,7 +21,7 @@ class MotionTests(unittest.TestCase):
         old, p, _ = match_cut.pendulum(4)
         a = Scene(old).add(match_cut.circle, match_cut.facing(old, p) @ scale(match_cut.radius))
         b = match_cut.shot(4)
-        r = Renderer(320, 180)
+        r = SilhouetteRenderer(320, 180)
         frame = r.render(a)
         self.assertGreater(np.sum(frame == 0), 3000)
         np.testing.assert_array_equal(frame, r.render(b))
@@ -45,7 +46,7 @@ class MotionTests(unittest.TestCase):
 class RasterTests(unittest.TestCase):
     def setUp(self):
         self.cam = Camera(span=4, aspect=1, lens=36)
-        self.r = Renderer(96, 96, ss=1, pen=2)
+        self.r = SilhouetteRenderer(96, 96, ss=1, pen=2)
         self.mesh = box()
 
     def pair(self, lines=(), paper=(), reverse=False):
@@ -71,14 +72,14 @@ class RasterTests(unittest.TestCase):
 
     def test_inversion_and_sampling(self):
         s = Scene(self.cam).add(self.mesh, rotate(y=13))
-        r = Renderer(96, 96, ss=3)
+        r = SilhouetteRenderer(96, 96, ss=3)
         a = r.render(s)
         self.assertTrue(np.any((a > 0) & (a < 255)))
         s.invert = True
         np.testing.assert_array_equal(255 - a, r.render(s))
 
     def test_near_plane(self):
-        r = Renderer(96, 96, ss=1, near=0.5)
+        r = SilhouetteRenderer(96, 96, ss=1, near=0.5)
         for y in (-4.5, -3.5):
             tri = Mesh([[-0.2, -3, -0.2], [0.2, -3, -0.2], [0, y, 0.3]], [[0, 1, 2]])
             img = r.render(Scene(self.cam).add(tri))

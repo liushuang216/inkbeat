@@ -7,7 +7,8 @@ from tempfile import TemporaryDirectory
 
 from examples.basic import shot
 from examples.sound import score
-from inkbeat import Clock, Renderer, video
+from inkbeat import Clock
+from inkbeat.portable import SilhouetteRenderer, video
 
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg required")
@@ -18,7 +19,7 @@ class VideoTests(unittest.TestCase):
             score(wav, 960)
             path = video(
                 Path(tmp) / "test.mp4",
-                Renderer(160, 90),
+                SilhouetteRenderer(160, 90),
                 shot,
                 beats=2,
                 clock=Clock(120, 24),
@@ -43,5 +44,5 @@ class VideoTests(unittest.TestCase):
             path = Path(tmp) / "test.mp4"
             path.write_bytes(b"previous")
             with self.assertRaisesRegex(ValueError, "shot unavailable"):
-                video(path, Renderer(160, 90), broken, beats=1)
+                video(path, SilhouetteRenderer(160, 90), broken, beats=1)
             self.assertEqual(path.read_bytes(), b"previous")

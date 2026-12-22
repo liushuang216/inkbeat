@@ -1,0 +1,5 @@
+[
+  {"camera": "arc-in", "duration": "2b", "lens": 32, "az": -132, "el": 5, "degrees": 42, "end_fill": 0.76},
+  {"camera": "dolly-zoom", "duration": "2b", "end_lens": 64},
+  {"camera": "dolly-out", "duration": "2b", "end_fill": 0.65}
+]

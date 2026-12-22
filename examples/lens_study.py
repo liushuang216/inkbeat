@@ -1,18 +1,7 @@
 """Three camera moves on one original set. Pure SDK, no project file required."""
 
-from inkbeat import (
-    Project,
-    Scene,
-    Target,
-    box,
-    camera,
-    composition,
-    move,
-    ring,
-    rotate,
-    scale,
-    sphere,
-)
+from inkbeat import Target, camera, composition, move, rotate, scale
+from inkbeat.portable import Project, Scene, box, ring, sphere
 
 subject = Target(center=(0, 0, 0), diameter=2)
 framing = composition.center(fill=0.48)

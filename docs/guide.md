@@ -1,6 +1,12 @@
-# 从想法到第一个镜头
+# 用完整 Python SDK 编排镜头
+
+直接拍摄现有工程或 GLB 模型请从[Blender 工具包](blender-kit.md)开始。本文使用完整源码与可选的 Python 环境。
 
 先决定观众在看谁、要感到什么、动作落在哪一拍。找最接近的手法，改一个参数，再对比首、中、尾三帧。安装步骤见 [README](../README.md)。
+
+[光庭播放器](gallery.html)默认展示 Blender 三维样片。下载的 `*.court.json` 由[原生场景脚本](sun-court.md#复现全部手法)读取。本文的 `shot.json` 使用轻量预演场景。
+
+已有工程可直接[添加原生机位](blender.md)。几何可见性和视频规格分别见[审片说明](review.md)。
 
 ## 选手法
 
@@ -23,7 +29,7 @@ inkbeat render out/study -o out/study/draft.mp4 --preset draft
 inkbeat check out/study out/study/draft.mp4
 ```
 
-`catalog --json` 是可检索的列表。`preview` 相对仓库根目录，`shots` 给出可复制的镜头数组，转场示例有两镜。`example` 保留单镜信息，转场时指后一镜，`source` 是 Python 路径。`schema` 导出 JSON Schema 2020-12，供编辑器补全。`validate` 还会检查文件路径、跨字段约束、拍位和投影。
+`catalog --json` 是可检索的列表。`preview` 相对仓库根目录，`court` 是这段三维样片的布景和参数，`shots` 给出轻量预演的镜头数组，转场示例有两镜。`example` 保留单镜信息，转场时指后一镜，`source` 是 Python 路径。`schema` 导出 JSON Schema 2020-12，供编辑器补全。`validate` 还会检查文件路径、跨字段约束、拍位和投影。
 
 ## 编排项目
 
@@ -73,7 +79,7 @@ inkbeat check out/study out/study/draft.mp4
 [《逐日》](montage.mp4)用五个 `stage` 演示四种手法。`sunset`、`engine`、`express`、`flight`、`beacon` 各自的运动按 `beats` 等比例伸缩。先从两镜开始。
 
 ```sh
-inkbeat init out/wheel --use transition/match-motion
+inkbeat init out/wheel --use transition/motion
 inkbeat validate out/wheel
 inkbeat render out/wheel --preset smooth -o out/wheel.mp4
 inkbeat check out/wheel out/wheel.mp4
@@ -83,23 +89,24 @@ inkbeat check out/wheel out/wheel.mp4
 
 | `transition.use` | 调整方法 | 复核重点 |
 | --- | --- | --- |
-| `transition/match-shape` | 选同形物体，匹配中心和参考直径，窗口末端恢复原机位 | 斜视的圆盘可能变成椭圆，需要另调姿态 |
-| `transition/match-motion` | 选择桨尖等运动点，额外匹配中心速度和尺度变化率 | 看清转轴和整条轮廓的走向。一个点的速度相同也可能看成硬切 |
+| `transition/projection` | 选同形物体，匹配中心和参考直径，窗口末端恢复原机位 | 斜视的圆盘可能变成椭圆，需要另调姿态 |
+| `transition/motion` | 选择桨尖等运动点，额外匹配中心速度和尺度变化率 | 看清转轴和整条轮廓的走向。一个点的速度相同也可能看成硬切 |
 | `transition/occlusion` | `direction=-1` 让近景从右向左经过，`1` 相反。`group` 和 `trim` 分别控制主体和边线的组号 | 检查切点完全遮挡。自定义剪影注意 `paper` 分组 |
 | `transition/whip-pan` | `travel` 是每侧扫过的水平画幅比例。正值向右转，负值向左转 | 保留画外布景。扫过时检查地平线和速度是否连续 |
 
 ### 车轮如何接成螺旋桨
 
-[这对镜头](clips/transition-match-motion.mp4)的交接分三步。先让连杆留在后面三只车轮上，相机对准最前方的轮轴。再让两根带金色标记的轮辐变宽，轮缘越过画框。切点两侧共用同一对叶片和轴帽。继续转半圈，弧形挡片顺着桨叶打开，机翼和天空才露出来。
+[《逐日》车轮接螺旋桨的镜头](montage.mp4#t=8,11)的交接分三步。先让连杆留在后面三只车轮上，相机对准最前方的轮轴。再让两根带金色标记的轮辐变宽，轮缘越过画框。切点两侧共用同一对叶片和轴帽。继续转半圈，弧形挡片顺着桨叶打开，机翼和天空才露出来。
 
-[场景脚本](../inkbeat/projects/journey.py)里的 `rotor` 和 `wheel_shell` 控制造型与显露过程。`match_motion` 根据一个运动标记校正机位。转轴、角速度和叶片形状需要在两个场景里编排。当前两镜的原始动作已对齐，单独改变 `window` 几乎看不到差别。试着把两镜的 `beats` 一起改成 6，保持相同的转速比例。
+[场景脚本](../inkbeat/projects/journey.py)里的 `rotor` 和 `wheel_shell` 控制造型与显露过程。`matching.motion` 根据一个运动标记校正机位。转轴、角速度和叶片形状需要在两个场景里编排。当前两镜的原始动作已对齐，单独改变 `window` 几乎看不到差别。试着把两镜的 `beats` 一起改成 6，保持相同的转速比例。
 
 ### 标记自己的运动主体
 
 Python 中让两镜的 `Scene.subject` 分别标记要交接的参照物。以下例子用一个运动的球和圆环演示自定义布景。
 
 ```python
-from inkbeat import Camera, Director, Project, Scene, Shot, Target, montage, move, ring, rotate, sphere
+from inkbeat import Camera, Director, Shot, Target, matching, move, rotate
+from inkbeat.portable import Project, Scene, ring, sphere
 
 ball, hoop = sphere(), ring()
 
@@ -112,7 +119,7 @@ def second(beat):
     return Scene(Camera(span=8), subject=Target(point, 2)).add(hoop, move(*point) @ rotate(x=90))
 
 film = Project(Director(Shot("ball", 0, first),
-                        Shot("hoop", 4, second, transition=montage.match_motion())), beats=8)
+                        Shot("hoop", 4, second, transition=matching.motion())), beats=8)
 print(film.edits())
 ```
 
@@ -134,7 +141,7 @@ print(cam.project((1.2, 0, 0)))
 默认从负 Y 朝正 Y 拍摄，Z 轴向上。`camera.dolly_zoom` 返回可重复取样的轨迹，`path(3)` 表示第 3 拍。用 `target` 重设中心可跟随表演。`Target.diameter` 是参考尺寸。景别预设按这个尺寸裁切，不识别人脸或身体关节。`Scene(subject=...)` 让预检使用当前帧的真实参考中心。
 
 - [镜头实验](../examples/lens_study.py) 使用自己的几何体和同一段 `Project` 编排。
-- [钟摆转日出](../examples/match_cut.py) 使用 `Director` 与 `match_disc` 做空间匹配。`Shot.build` 收到全片绝对拍位，调用轨迹前要减去镜头起点。
+- [钟摆转日出](../examples/match_cut.py) 使用 `Director` 与 `matching.disc` 做空间匹配。`Shot.build` 收到全片绝对拍位，调用轨迹前要减去镜头起点。
 - [三段揭示](../examples/reveal.py) 用 `template("reveal")` 获得普通字典，调用 `compile_project(data)` 或 `load_project("shot.json")` 得到可取样的 `Project`。
 - [原生 Blender](blender.md) 可保留现有工程中的模型与材质，给新相机写关键帧。
 

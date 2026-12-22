@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-from inkbeat import compile_project, template
+from inkbeat.portable import compile_project, template
 
 project = compile_project(template("montage"))
 

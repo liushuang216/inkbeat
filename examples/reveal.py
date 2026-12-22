@@ -3,7 +3,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from inkbeat import compile_project, template
+from inkbeat.portable import compile_project, template
 
 from .sound import score
 

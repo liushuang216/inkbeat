@@ -103,8 +103,10 @@ def orbit(
     )
 
 
-def _approach(target, duration, framing, lens, az, el, start, end, arc=0):
-    number(start, "start_fill", positive=True)
+def _approach(target, duration, framing, lens, az, el, end, factor, arc=0):
+    start = framing.fill
+    if end is None:
+        end = start * factor
     number(end, "end_fill", positive=True)
     # Interpolate physical distance, which is inversely proportional to fill.
     return Move(
@@ -124,18 +126,18 @@ def _approach(target, duration, framing, lens, az, el, start, end, arc=0):
     check="确认推进时前景和远景有视差。",
 )
 def dolly_in(
-    target=_REFERENCE, *, duration=8, framing=_CENTER, lens=50, az=-90, el=0, end_fill=0.82
+    target=_REFERENCE, *, duration=8, framing=_CENTER, lens=50, az=-90, el=0, end_fill=None
 ):
     """沿视轴接近，把注意力收在主体上。"""
-    return _approach(target, duration, framing, lens, az, el, framing.fill, end_fill)
+    return _approach(target, duration, framing, lens, az, el, end_fill, 1.5)
 
 
 @preset("camera/dolly-out", "拉镜", avoid="拉远后布景露出边界。", check="最后仍读得清主体。")
 def dolly_out(
-    target=_REFERENCE, *, duration=8, framing=_CENTER, lens=50, az=-90, el=0, end_fill=0.26
+    target=_REFERENCE, *, duration=8, framing=_CENTER, lens=50, az=-90, el=0, end_fill=None
 ):
     """从主体退开，揭示环境尺度。"""
-    return _approach(target, duration, framing, lens, az, el, framing.fill, end_fill)
+    return _approach(target, duration, framing, lens, az, el, end_fill, 0.5)
 
 
 @preset(
@@ -153,10 +155,10 @@ def arc_in(
     az=-146,
     el=9,
     degrees=56,
-    end_fill=0.74,
+    end_fill=None,
 ):
     """绕到产品正面，同时缩短拍摄距离。"""
-    return _approach(target, duration, framing, lens, az, el, framing.fill, end_fill, degrees)
+    return _approach(target, duration, framing, lens, az, el, end_fill, 1.4, degrees)
 
 
 @preset(

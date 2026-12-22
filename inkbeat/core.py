@@ -6,7 +6,9 @@ from typing import NamedTuple
 import numpy as np
 
 from .cinematography.projection import Camera
-from .mesh import Mesh
+from .mesh import Mesh, box
+
+_UNIT_BOX = box()
 
 
 class Instance(NamedTuple):
@@ -47,9 +49,13 @@ class Scene:
         """Iterate over world transforms in submission order."""
         return iter(self._items)
 
+    def add_box(self, transform, group=1):
+        """Instance the shared unit box for foreground geometry."""
+        return self.add(_UNIT_BOX, transform, group)
+
     def add(self, mesh, transform=None, group=1):
         if not isinstance(mesh, Mesh):
-            raise TypeError("Expected an inkbeat.Mesh")
+            raise TypeError("Expected an inkbeat.portable.Mesh")
         m = np.eye(4) if transform is None else np.array(transform, dtype=float, copy=True)
         if m.shape != (4, 4) or not np.isfinite(m).all():
             raise ValueError("Expected a finite 4×4 transform")

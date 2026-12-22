@@ -1,13 +1,17 @@
 """Select a shot without playback state, even when frames are requested out of order."""
 
+from __future__ import annotations
+
 from bisect import bisect_right
 from dataclasses import dataclass
 from itertools import pairwise
 from math import isfinite
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
 
-from ..core import Scene
-from .montage import Transition
+from .transitions import Transition
+
+if TYPE_CHECKING:
+    from ..core import Scene
 
 
 @dataclass(frozen=True)

@@ -23,9 +23,10 @@ def project_schema():
         for key, details in info["parameters"].items():
             args[key] = {
                 "description": details["unit"],
-                "default": details["default"],
                 "type": details["type"],
             }
+            if "default" in details:
+                args[key]["default"] = details["default"]
             if key in {"lens", "end_lens", "fill", "end_fill", "window"}:
                 args[key]["exclusiveMinimum"] = 0
             if item.id == "transition/whip-pan" and key == "travel":
@@ -80,6 +81,6 @@ def project_schema():
     )
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "title": "Inkbeat v1",
+        "title": "Inkbeat shot.json",
         **project,
     }

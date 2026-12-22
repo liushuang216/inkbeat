@@ -12,7 +12,7 @@ from unittest.mock import patch
 import numpy as np
 
 import inkbeat as ib
-from inkbeat import Target, camera, composition
+from inkbeat import Target, camera, composition, portable
 from inkbeat.cli import main
 from inkbeat.projects.schema import project_schema
 from inkbeat.rendering import renderer
@@ -20,6 +20,25 @@ from inkbeat.rendering.review import check_movie
 
 
 class CameraTests(unittest.TestCase):
+    def test_all_camera_composition_pairs_and_approach_direction(self):
+        cameras = [m for m in ib.catalog() if m.id.startswith("camera/")]
+        frames = [m for m in ib.catalog() if m.id.startswith("composition/")]
+        self.assertEqual((len(cameras), len(frames)), (15, 10))
+        for move in cameras:
+            for frame in frames:
+                with self.subTest(camera=move.id, composition=frame.id):
+                    path = move.build(framing=frame.build())
+                    for aspect in (16 / 9, 9 / 16):
+                        samples = [path(t, aspect=aspect) for t in range(9)]
+                        self.assertTrue(all(np.isfinite(c.view).all() for c in samples))
+                        delta = np.diff([c.distance for c in samples])
+                        if move.id in {"camera/dolly-in", "camera/arc-in"}:
+                            self.assertTrue(np.all(delta < 0))
+                        if move.id == "camera/dolly-out":
+                            self.assertTrue(np.all(delta > 0))
+        path = camera.dolly_in(framing=composition.medium(), end_fill=0.25)
+        self.assertGreater(path(8).distance, path(0).distance)
+
     def test_dolly_zoom_locks_anchor_and_size_while_depth_changes(self):
         subject = Target((1.2, -0.2, 0.3), 2)
         for aspect in [16 / 9, 1, 9 / 16]:
@@ -58,7 +77,7 @@ class CameraTests(unittest.TestCase):
                 meta = entry.describe()
                 self.assertTrue(meta["avoid"] and meta["intent"] and meta["check"])
                 data = {"version": 1, "size": [180, 320], "shots": meta["shots"]}
-                project = ib.compile_project(data)
+                project = portable.compile_project(data)
                 self.assertEqual(project.validate()["frames"], 96)
                 a = project(3.2)
                 project(7.4)
@@ -69,7 +88,7 @@ class CameraTests(unittest.TestCase):
                 self.assertTrue(Path(meta["preview"]).is_file())
 
     def test_reveal_matches_camera_and_geometry_on_both_cuts(self):
-        p = ib.compile_project(ib.template("reveal"))
+        p = portable.compile_project(portable.template("reveal"))
         self.assertEqual(p.frames, 192)
         for a, b in zip(p.build.shots[:-1], p.build.shots[1:], strict=True):
             outgoing, incoming = a.build(b.start), p(b.start)
@@ -90,7 +109,7 @@ class CameraTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 camera.dolly_zoom(end_lens=invalid)
 
-    def test_v1_rejects_invalid_shots_with_paths(self):
+    def test_rejects_invalid_shots_with_paths(self):
         for field, value in [
             ("foo", 1),
             ("beats", True),
@@ -103,13 +122,13 @@ class CameraTests(unittest.TestCase):
             ("camera", {"use": "camera/still", "az": True}),
             ("composition", {"use": "composition/thirds", "x": 1.2}),
         ]:
-            data = ib.template()
+            data = portable.template()
             data["shots"][0][field] = value
             with (
                 self.subTest(field=field, value=value),
                 self.assertRaisesRegex(ValueError, r"shots\[0\]"),
             ):
-                ib.compile_project(data)
+                portable.compile_project(data)
         for update in [
             dict(version=2),
             dict(shots=[]),
@@ -118,7 +137,7 @@ class CameraTests(unittest.TestCase):
             dict(mesh="../bad.npz"),
         ]:
             with self.assertRaises(ValueError):
-                ib.compile_project({**ib.template(), **update})
+                portable.compile_project({**portable.template(), **update})
 
     def test_schema_and_catalog_agree(self):
         entries = project_schema()["properties"]["shots"]["items"]["properties"]
@@ -135,15 +154,15 @@ class CameraTests(unittest.TestCase):
     def test_external_mesh_relative_to_project(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            v = ib.box()
+            v = portable.box()
             np.savez(root / "hero.npz", vertices=v.vertices + 20, faces=v.faces)
             src = root / "shot.json"
-            src.write_text(json.dumps({**ib.template(), "mesh": "hero.npz"}))
-            hero = list(ib.load_project(src)(0).instances)[-1]
+            src.write_text(json.dumps({**portable.template(), "mesh": "hero.npz"}))
+            hero = list(portable.load_project(src)(0).instances)[-1]
             np.testing.assert_allclose(hero.mesh.vertices, v.vertices * 2)
             src.write_text('{"version":1,"version":2}')
             with self.assertRaisesRegex(ValueError, "Duplicate"):
-                ib.load_project(src)
+                portable.load_project(src)
 
     def test_python_entry_is_explicit(self):
         with (
@@ -180,7 +199,7 @@ class CameraTests(unittest.TestCase):
 
 class OutputTests(unittest.TestCase):
     def test_color_depth_post_and_backend_limits(self):
-        s = ib.Scene().add(ib.box(), group=2)
+        s = portable.Scene().add(portable.box(), group=2)
         for preset in ["draft", "preview"]:
             r = renderer(128, 72, preset=preset)
             image = r.render(s)
@@ -202,10 +221,12 @@ class OutputTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg needed")
     def test_smooth_samples_decode_and_mismatch(self):
         with tempfile.TemporaryDirectory() as folder:
-            data = ib.template()
+            data = portable.template()
             data.update(size=[160, 90], fps=8)
             data["shots"][0]["beats"] = 1
-            project = ib.compile_project(data)
+            project = portable.compile_project(data)
             movie = project.render(Path(folder) / "smooth.mp4", preset="smooth")
             self.assertFalse(check_movie(project, movie)["errors"])
-            self.assertTrue(check_movie(ib.compile_project(ib.template()), movie)["errors"])
+            self.assertTrue(
+                check_movie(portable.compile_project(portable.template()), movie)["errors"]
+            )

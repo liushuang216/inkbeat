@@ -47,7 +47,7 @@ def video(
     path = Path(path).resolve()
     if path.suffix.lower() != ".mp4":
         raise ValueError("Output path must end in .mp4")
-    pixel_format = getattr(renderer, "pixel_format", "gray")
+    pixel_format = renderer.pixel_format
     if pixel_format not in ("gray", "rgb24"):
         raise ValueError("Use gray or rgb24 frames")
     shape = (renderer.height, renderer.width) + ((3,) if pixel_format == "rgb24" else ())

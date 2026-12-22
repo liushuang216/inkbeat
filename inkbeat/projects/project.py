@@ -11,7 +11,7 @@ import numpy as np
 from ..cinematography.camera import Target
 from ..core import Scene
 from ..editing import Clock, Director
-from ..editing.montage import screen_mark
+from ..editing.matching import screen_mark
 from ..library import number
 from ..rendering import QUALITY, renderer, video
 
@@ -77,7 +77,7 @@ class Project:
                 start=cut - edit.before,
                 end=cut + edit.after,
             )
-            if edit.name in ("match-shape", "match-motion"):
+            if edit.name in ("projection", "motion"):
 
                 def mark(index, time):
                     u, v, w = screen_mark(director.sample(index, time))
@@ -88,7 +88,7 @@ class Project:
                 a, b = mark(i - 1, cut), mark(i, cut)
                 entry["center_error_px"] = float(np.linalg.norm(a[:2] - b[:2]))
                 entry["diameter_error_px"] = float(abs(a[2] - b[2]))
-                if edit.name == "match-motion":
+                if edit.name == "motion":
                     h = min(1e-4, edit.after / 4, (cut - director.shots[i - 1].start) / 4)
                     left = (3 * a - 4 * mark(i - 1, cut - h) + mark(i - 1, cut - 2 * h)) / (
                         2 * h
@@ -101,8 +101,8 @@ class Project:
             reports.append(entry)
         return reports
 
-    def validate(self):
-        """Inspect five poses per shot, including both mathematical cut endpoints."""
+    def validate(self, *, visibility_groups=(), allow_occlusion=()):
+        """Check five poses per shot. Optionally measure every output frame by group."""
         takes = (
             [
                 (s.name, s.start, partial(self.build.sample, i))
@@ -140,7 +140,7 @@ class Project:
                 if max(fills) > 1:
                     warnings.append(f"{name}: check intentional cropping")
             summary.append(row)
-        return dict(
+        report = dict(
             frames=self.frames,
             fps=self.clock.fps,
             size=self.size,
@@ -148,6 +148,17 @@ class Project:
             edits=self.edits(),
             warnings=warnings,
         )
+        if visibility_groups:
+            from ..rendering.visibility import measure
+
+            visibility = measure(self, visibility_groups, allow_occlusion)
+            report["visibility"] = visibility
+            for event in visibility["events"]:
+                if not event["allowed"]:
+                    warnings.append(f"frames {event['start']}–{event['end']}: {event['issue']}")
+        elif allow_occlusion:
+            raise ValueError("An occlusion allowance requires visibility groups")
+        return report
 
     def render(
         self,

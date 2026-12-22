@@ -9,7 +9,8 @@ def check():
     import bpy
     import numpy as np
 
-    from inkbeat import Camera, Scene, move, scale, sphere
+    from inkbeat import Camera, move, scale
+    from inkbeat.portable import Scene, sphere
     from inkbeat.renderers import WorkbenchRenderer
 
     def snapshot():

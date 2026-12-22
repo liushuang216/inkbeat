@@ -11,7 +11,8 @@ def main(args):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from examples.orrery import shot
     from examples.sound import score
-    from inkbeat import Clock, video
+    from inkbeat import Clock
+    from inkbeat.portable import video
     from inkbeat.renderers import WorkbenchRenderer
 
     parser = argparse.ArgumentParser(description=__doc__)

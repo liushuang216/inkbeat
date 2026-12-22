@@ -8,21 +8,9 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
-import inkbeat
 from examples import match_cut
-from inkbeat import (
-    Camera,
-    Clock,
-    Director,
-    Renderer,
-    Scene,
-    Shot,
-    box,
-    motion,
-    move,
-    render,
-    video,
-)
+from inkbeat import Camera, Clock, Director, Shot, move
+from inkbeat.portable import Scene, box, video
 from inkbeat.renderers import SilhouetteRenderer, WorkbenchRenderer
 
 
@@ -60,19 +48,12 @@ class DirectorTests(unittest.TestCase):
                 Director(*shots)
 
     def test_handoff_uses_the_actual_outgoing_shot(self):
-        r = Renderer(320, 180)
+        r = SilhouetteRenderer(320, 180)
         self.assertEqual(match_cut.shot.at(4).name, "sunrise")
         np.testing.assert_array_equal(r.render(match_cut.swing(4)), r.render(match_cut.shot(4)))
 
 
 class InterfaceTests(unittest.TestCase):
-    def test_old_imports_are_the_same_objects(self):
-        self.assertIs(inkbeat.Renderer, SilhouetteRenderer)
-        self.assertIs(render.Renderer, Renderer)
-        self.assertIs(render.Scene, Scene)
-        for name in ("Camera", "Clock", "move", "rotate", "scale", "track"):
-            self.assertIs(getattr(inkbeat, name), getattr(motion, name))
-
     def test_public_instances_share_geometry_and_snapshot_transform(self):
         mesh = box()
         transform = move(1, 2, 3)

@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inkbeat · 影像手法库</title>
+<title>光庭 · Inkbeat 影像手法库</title>
 <style>
-:root{--paper:#f8f8f4;--ink:#1b2428;--muted:#59646c;--line:#dce0dd;--teal:#046b62;--accent:#bcf2df;--type:ui-monospace,"SFMono-Regular",Consolas,monospace}
+:root{--paper:#f5f4ed;--ink:#1b2428;--muted:#59646c;--line:#dce0dd;--teal:#046b62;--accent:#d7ede4;--type:ui-monospace,"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}
 body{margin:0 auto;padding:0 4vw 42px;max-width:1600px;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft Yahei",sans-serif}
 button,a,input{font:inherit;color:inherit}
@@ -47,18 +47,70 @@ nav button[aria-pressed=true]{background:var(--ink);color:white}
 .entry span:last-child{margin-left:auto;color:var(--teal)}
 .entry small{display:block;font:12px/1.55 var(--type);color:var(--muted)}
 @media(max-width:880px){main{grid-template-columns:100%}header{height:68px;margin-bottom:17px}.notes{gap:12px}.small{display:none}aside{margin-top:20px}#list{max-height:50vh}}
+a{text-underline-offset:4px}
+header .links,.buttons,.viewer-bar,.buttons a{display:flex;align-items:center;gap:12px}
+header a,.buttons a:not(#save),#native,.viewer-bar{font-size:13px}
+header .links{gap:18px}
+.player{position:relative;border-radius:12px;overflow:hidden;background:#142929}
+.player video{border-radius:0}
+#guides{pointer-events:none;position:absolute;inset:0;box-shadow:inset 0 0 0 1px #fff6;
+background:linear-gradient(to right,transparent calc(100% - 1px),#fffc 0) 0 0 / 33.333% 100%,linear-gradient(to bottom,transparent calc(100% - 1px),#fffc 0) 0 0 / 100% 33.333%}
+#guides:after{content:"";position:absolute;inset:calc(50% - 4px);border:1px solid white;background:#ff864d;border-radius:50%}
+.viewer-bar{gap:6px;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--line)}
+.viewer-bar button{border:1px solid var(--line);border-radius:6px;padding:4px 11px;background:#fff9}
+.viewer-bar button:hover,.viewer-bar button[aria-pressed=true]{background:var(--accent);border-color:var(--teal)}
+#frame{font:13px var(--type);margin-right:8px;font-variant-numeric:tabular-nums}
+#clip{margin-left:auto;color:var(--teal)}
+#key{margin-bottom:3px}
+#hint{margin:8px 0 14px}
+.bar{margin-top:14px;gap:12px}
+#params{margin:10px 0}
+#native{color:var(--muted);margin-top:10px}
+#list{max-height:70vh}
+#none{padding:20px 0}
+body{padding-bottom:32px}
+@media(max-width:880px){
+  .brand span{font-size:13px;letter-spacing:0;padding-left:10px}
+  header .links a:first-child{display:none}
+  header .links{gap:10px}
+  .viewer-bar button{padding:4px 7px}
+  .buttons{flex-wrap:wrap}
+  #save{padding:7px 12px}
+  #hint{font-size:15px}
+  #list{max-height:48vh}
+}
+@media(max-width:580px){
+  .brand{font-size:20px;gap:5px}
+  header .links a:nth-child(2){display:none}
+  #frame{font-size:11px;margin-right:2px}
+  #clip{display:none}
+  .viewer-bar{gap:4px}
+  .notes{font-size:13px}
+  #native{display:none}
+  #params{gap:4px}
+  code{font-size:11px}
+  nav{gap:3px}
+}
 </style>
 <header>
-<div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#152824" rx="9"/><path d="M9 26L14 10M16 26L21 10M23 26L28 10" stroke="#b7f7e1" stroke-width="3.5"/><circle cx="26" cy="11" r="4" fill="#ff805c"/></svg>Inkbeat<span>影像手法库</span></div>
-<span class="small">120 BPM &nbsp; / &nbsp; 24 FPS &nbsp; / &nbsp; 8 BEATS</span>
+<div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" fill="#152824" rx="9"/><path d="M9 26L14 10M16 26L21 10M23 26L28 10" stroke="#b7f7e1" stroke-width="3.5"/><circle cx="26" cy="11" r="4" fill="#ff805c"/></svg>Inkbeat<span>光庭 · 影像手法库</span></div>
+<div class="links"><a href="court-montage.mp4">四种转场连播</a><a href="sun-court.html">三镜对照</a><a href="sun-court.md">复现说明 ↗</a></div>
 </header>
 <main>
 <section>
-<video controls muted loop playsinline aria-label="所选手法的四秒动画预览"></video>
-<div class="bar"><div><span id="key"></span><h1></h1></div><a id="save" download="shot.json">↓　下载镜头 JSON</a></div>
+<div class="player"><video controls muted loop playsinline aria-label="光庭四秒样片"></video><div id="guides" hidden></div></div>
+<div class="viewer-bar">
+<span id="frame">01 / 96</span>
+<button id="back" aria-label="前一帧">−1 帧</button><button id="forward" aria-label="后一帧">+1 帧</button>
+<button id="slow" aria-pressed="false">半速</button>
+<button id="grid" aria-pressed="false">三分线</button>
+<button id="cut" hidden>看切点</button><a id="clip" download>下载视频 ↓</a>
+</div>
+<div class="bar"><div><span id="key"></span><h1></h1></div><div class="buttons"><a id="portable" download="shot.json">轻量预演 JSON</a><a id="save" download>↓　光庭参数</a></div></div>
 <p id="hint"></p>
 <div class="notes"><div><b>慎用场景</b><span id="avoid"></span></div><div><b>审片要点</b><span id="check"></span></div></div>
 <div id="params"></div>
+<div id="native">8 拍 · 120 BPM · 24 fps　暂停后切换手法可对照同一帧。光庭参数用于 Blender，轻量预演使用简化布景。</div>
 </section>
 <aside>
 <div class="row"><strong>选择手法</strong><div class="actions"><span class="counter"></span><button id="prev" aria-label="上一条">←</button><button id="next" aria-label="下一条">→</button></div></div>
@@ -73,26 +125,61 @@ const $=s=>document.querySelector(s);
 const set=(s,v)=>$(s).textContent=v;
 const categories={all:"全部",camera:"摄影",composition:"构图",motion:"动作",rhythm:"节奏",transition:"转场"};
 let current=all.find(i=>i.id===location.hash.slice(1))||all.find(i=>i.id==="camera/dolly-zoom");
-let category="all",shown=all;
+let category="all",shown=all,selected=false;
+const video=$("video");
+const position=()=>Math.min(95,Math.floor(24*video.currentTime+.0001));
+function seek(f){video.pause();video.currentTime=((f+96)%96+.05)/24}
+function report(){set("#frame",String(position()+1).padStart(2,"0")+" / 96")}
+video.addEventListener("seeked",report);
+video.addEventListener("timeupdate",report);
+if(video.requestVideoFrameCallback){
+  const paint=()=>{report();video.requestVideoFrameCallback(paint)};
+  video.requestVideoFrameCallback(paint)
+}
+$("#back").onclick=()=>seek(position()-1);
+$("#forward").onclick=()=>seek(position()+1);
+$("#cut").onclick=()=>seek(48);
+$("#grid").onclick=()=>{$("#guides").hidden=!$("#guides").hidden;$("#grid").setAttribute("aria-pressed",!$("#guides").hidden)};
+$("#slow").onclick=()=>{video.defaultPlaybackRate=video.playbackRate=video.playbackRate===1 ? 0.5 : 1;$("#slow").setAttribute("aria-pressed",video.playbackRate!==1)};
+function json(data){return "data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2))}
+const setups={walk:"跟随人物",fixed:"固定参照点",plinth:"头盔展台",helmet:"头盔跟踪点",departure:"起步位置",pair:"双镜头"};
+
 function display(item){
+  const paused=selected?video.paused:matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const frame=selected&&paused?position():0;
   current=item;
-  const player=$("video");
-  player.src=item.preview.replace(/^docs\//,"");
-  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)player.play().catch(()=>{});
-  set("#key",item.id);set("h1",item.title);set("#hint",item.intent);
+  selected=true;
+  const src=item.preview.replace(/^docs\//,"");
+  video.onloadedmetadata=()=>{if(paused)seek(frame)};
+  video.src=src;
+  if(!paused)video.play().catch(()=>{});
+  $("#clip").href=src;
+  $("#cut").hidden=item.court.setup!=="pair";
+  set("#key",item.id+"   ·   "+setups[item.court.setup]);
+  set("h1",item.title);set("#hint",item.court.note);
   set("#avoid",item.avoid);set("#check",item.check);
-  const data={version:1,size:[960,540],fps:24,bpm:120,shots:item.shots};
-  $("#save").href="data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2));
-  const overrides=item.example[item.id.split("/")[0]];
-  $("#params").replaceChildren(...Object.entries(item.parameters).map(([key,v])=>{
-    const el=document.createElement("code");el.textContent=key+" = "+Number((overrides?.[key]??v.default).toFixed(4))+" "+v.unit;return el;
-  }));
+  $("#portable").href=json({version:1,size:[960,540],fps:24,bpm:120,shots:item.shots});
+  $("#save").href=json({format:"inkbeat.sun-court/1",id:item.id,plan:item.court});
+  $("#save").download=item.id.replace("/","-")+".court.json";
+  const params=[];
+  for(const kind of ["camera","composition","motion","rhythm","transition"]){
+    const spec=item.court[kind];if(!spec)continue;
+    const meta=all.find(row=>row.id===spec.use);
+    for(const [key,v] of Object.entries(meta.parameters)){
+      const tag=document.createElement("code");
+      const value = spec[key] ?? v.default;
+      tag.textContent = key+" = "+(value == null ? "随起始构图计算" : Number(value.toFixed(4))+" "+v.unit);
+      params.push(tag);
+    }
+  }
+  $("#params").replaceChildren(...params);
+  if(location.hash.slice(1)!==item.id)history.replaceState(null,"","#"+item.id);
   document.querySelectorAll(".entry").forEach(b=>b.setAttribute("aria-current",b.dataset.id===current.id));
   set(".counter",shown.includes(item)?(shown.indexOf(item)+1)+" / "+shown.length:"— / "+shown.length);
 }
 function filter(){
   const q=$("input").value.trim().toLowerCase();
-  shown=all.filter(i=>(category==="all"||i.id.startsWith(category+"/"))&&[i.id,i.title,i.intent,i.check,i.avoid].join(" ").toLowerCase().includes(q));
+  shown=all.filter(i=>(category==="all"||i.id.startsWith(category+"/"))&&[i.id,i.title,i.intent,i.check,i.avoid,i.court.note].join(" ").toLowerCase().includes(q));
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.key===category));
   $("#list").replaceChildren(...shown.map((item,n)=>{
     const b=document.createElement("button");b.className="entry";b.dataset.id=item.id;
@@ -100,9 +187,10 @@ function filter(){
     const desc=document.createElement("span");desc.textContent=item.title;
     const tag=document.createElement("small");tag.textContent=item.id;desc.append(tag);
     const arrow=document.createElement("span");arrow.textContent="↗";b.append(order,desc,arrow);
-    b.onclick=()=>display(item);return b;
+    b.onclick=()=>{display(item);if(matchMedia("(max-width:880px)").matches)$(".player").scrollIntoView({block:"start"})};return b;
   }));
   if(!shown.length){set("#list","没有匹配的手法，试试其他关键词。");set(".counter","0 / 0");return}
+  if(selected&&shown.includes(current))return;
   display(shown.includes(current)?current:shown[0]);
 }
 for (const [key,title] of Object.entries(categories)){
@@ -114,6 +202,10 @@ function step(by){
   display(shown[(shown.indexOf(current)+by+shown.length)%shown.length]);
   $(".entry[aria-current=true]").scrollIntoView({block:"nearest"});
 }
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target===video||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();seek(position()+(e.key==="ArrowLeft"?-1:1))}
+});
 $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);$("input").oninput=filter;
 filter();
 </script>

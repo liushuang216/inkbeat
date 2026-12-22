@@ -15,8 +15,9 @@ preview match 448
 python - <<'PY' | ffmpeg -v error -y -f rawvideo -pix_fmt gray -s 960x270 -i pipe:0 -frames:v 1 docs/lines.png
 import sys
 import numpy as np
-from inkbeat import Camera, Renderer, Scene, move, scale, sphere
-r = Renderer(480, 270, pen=4, ss=4)
+from inkbeat import Camera, move, scale
+from inkbeat.portable import SilhouetteRenderer, Scene, sphere
+r = SilhouetteRenderer(480, 270, pen=4, ss=4)
 ball = sphere(80)
 def render(lines):
     s = Scene(Camera(span=4.6),lines=lines)

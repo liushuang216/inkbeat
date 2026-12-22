@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>光庭 · Inkbeat 运镜对照</title>
+<style>
+:root{--paper:#f5f4ed;--ink:#132a2b;--muted:#556764;--line:#cdd2c9;--orange:#ff7b40;--teal:#007267;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1470px;padding:0 4vw 24px;margin:auto}
+button,a,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{background:none;border:none;padding:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f06932;outline-offset:3px}
+header,header div,.buttons,.toolbar,.meta,.keys,.legend,footer{display:flex;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid var(--line);height:78px}
+.wordmark{font:780 26px/1 system-ui;letter-spacing:-1px;gap:12px}
+.wordmark i{display:block;width:26px;height:26px;border:6px solid var(--teal);border-radius:50%;position:relative}
+.wordmark i:after{content:"";display:block;position:absolute;inset:3px;background:#f47334;border-radius:50%}
+header a,footer a{font-size:14px;text-underline-offset:4px}
+.title{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:24px 0 18px}
+h1{margin:0;font-size:clamp(24px,2.35vw,38px);font-weight:650;letter-spacing:-.6px}
+.title p{color:var(--muted);margin:0}
+.stage{display:grid;grid-template-columns:minmax(0,2.45fr) minmax(310px,1fr);overflow:hidden;border-radius:14px;background:var(--ink);color:white}
+.screen{display:flex;flex-direction:column;justify-content:center;min-width:0;background:#0e1c1d}
+video{width:100%;aspect-ratio:16/9;display:block;background:#060a09;cursor:pointer}
+.toolbar{padding:0 22px;height:62px;gap:15px}
+.toolbar button{color:#fafffa;min-height:32px;min-width:26px;display:grid;place-items:center;white-space:nowrap}
+.toolbar button:hover{color:#89e7d4}
+#scrub{width:0;flex:1;accent-color:#ff884e;height:5px}
+#clock,.label,.eyebrow{font:12px/1.5 var(--mono);letter-spacing:.04em}
+#clock{white-space:nowrap;color:#e8ede7}
+aside{padding:clamp(17px,1.9vw,32px);display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0}
+.meta{justify-content:space-between;color:#aabfbd;font-size:13px}
+.meta strong{color:#f7fbf9;font-weight:600;font-size:16px}
+#plot{width:100%;height:auto;max-height:290px;display:block;flex:1;min-height:140px}
+.legend{gap:16px;justify-content:center;color:#c4d6d1;font-size:12px}
+.legend span:before{content:"";display:inline-block;width:9px;height:9px;margin:0 6px 1px 0;background:var(--orange);border-radius:50%}
+.legend span+span:before{background:#87e7cf}
+.keys{gap:10px;border-top:1px solid #ffffff2c;padding-top:14px;justify-content:space-between}
+.keys>div{display:grid;gap:5px;min-width:0}
+.keys>div>div{white-space:nowrap}
+.keys span{font-size:13px;color:#aabfbd}
+.keys b{font:500 clamp(19px,1.8vw,26px)/1.3 var(--mono);letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.keys small{margin-left:4px;font-size:12px;color:#aabfbd}
+.buttons{display:grid;grid-template-columns:repeat(3,1fr);margin-top:20px;gap:15px}
+.buttons button{padding:16px 19px;border:1px solid var(--line);border-radius:10px;text-align:left;position:relative}
+.buttons button[aria-pressed=true]{border-color:var(--teal);background:#dfede5;box-shadow:inset 0 0 0 1px var(--teal)}
+.buttons button:hover{border-color:var(--teal)}
+.eyebrow{font-size:12px;color:var(--teal);letter-spacing:.065em;display:block}
+.buttons b{font-size:19px;display:block;margin:6px 0 2px;letter-spacing:.01em}
+.buttons small{color:var(--muted);font-size:14px}
+footer{justify-content:space-between;gap:12px;margin-top:19px;color:var(--muted);font-size:13px}
+#notice{display:none;color:#ffc7a2;padding:15px}
+@media(max-width:920px){
+.stage{display:block}
+aside{display:grid;grid-template-columns:1fr 1fr;align-items:center;column-gap:22px}
+#plot{grid-column:1;grid-row:1/4;height:165px}
+.meta,.legend,.keys{grid-column:2}
+.legend{justify-content:flex-start}
+.title{align-items:start;flex-direction:column;gap:5px}
+.buttons button{padding:12px}
+.buttons b{font-size:16px}
+}
+@media(max-width:620px){
+header{height:56px}
+.title{margin:16px 0}
+.title p,footer{font-size:12px}
+.toolbar{padding:0 10px;gap:7px;height:46px}
+#clock{font-size:10px}
+aside{column-gap:8px;row-gap:7px;padding:12px}
+#plot{min-height:120px;height:120px}
+.meta strong{font-size:13px}
+.meta span{display:none}
+.legend{gap:5px;font-size:10px}
+.keys{padding-top:6px;gap:4px}
+.keys span{font-size:10px}
+.keys small{font-size:9px;margin-left:1px}
+.keys b{font-size:14px}
+.buttons{gap:6px;margin-top:12px}
+.buttons button{padding:8px 4px;text-align:center}
+.buttons b{font-size:14px}
+.buttons small{display:none}
+.eyebrow{font-size:10px;letter-spacing:0}
+.buttons .eyebrow em{display:none}
+footer{flex-wrap:wrap}
+}
+</style>
+<main>
+<header>
+<div class="wordmark"><i></i>Inkbeat</div>
+<a href="sun-court.mp4" download>下载三镜样片 ↓</a>
+</header>
+<div class="title"><h1>光庭 · 同一段行走，三种运镜</h1><p>点选镜头保留当前步态，拖动时间轴逐帧比较。</p></div>
+<section class="stage" aria-label="视频和相机位置">
+<div class="screen">
+<video muted playsinline preload="auto" src="sun-court.mp4" aria-label="佩戴白色头盔的橙衣人穿过柱廊"></video>
+<div id="notice">请把 sun-court.mp4 和机位数据放在本页旁边。</div>
+<div class="toolbar">
+<button id="play" aria-label="播放"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path id="playIcon" d="M5 3v18l16-9z"/></svg></button>
+<span id="clock">01 / 96</span>
+<input type="range" id="scrub" min="0" max="95" value="0" step="1" aria-label="当前镜头帧">
+<button id="speed" title="切换速度">1×</button>
+<button id="loop" aria-pressed="false" title="切换单镜循环或三镜连播">连播</button>
+<button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+</div>
+</div>
+<aside>
+<div class="meta"><strong id="view">俯视图</strong><span>以人物跟踪点为原点</span></div>
+<svg id="plot" viewBox="0 0 320 230" role="img" aria-label="与画面同步的相机轨迹和视场示意">
+<defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M0 22V0H22" stroke="#b2d7cc" stroke-opacity=".13" fill="none"/></pattern></defs>
+<rect width="320" height="230" fill="url(#grid)" rx="6"/>
+<path id="ground" stroke="#6e8e89" stroke-dasharray="3 4"/>
+<path id="planned" stroke="#b4d6cc" stroke-width="1.5" stroke-dasharray="4 5" fill="none" opacity=".65"/>
+<path id="done" stroke="#89e4d1" stroke-width="2.1" stroke-linejoin="round" fill="none"/>
+<path id="cone" fill="#77dbc3" fill-opacity=".13" stroke="#86d3c1" stroke-width="1.1"/>
+<path id="axis" stroke="#ccebe5" stroke-width="1" stroke-dasharray="3 4"/>
+<g id="mark"><circle r="12" fill="#ff7b40" opacity=".22"/><circle r="6.5" fill="#ff7b40" stroke="#152d2c" stroke-width="2"/></g>
+<g id="cam" fill="#8de8d5" stroke="#132a2b" stroke-width="1.5"><rect x="-11" y="-7" width="14" height="14" rx="3"/><path d="M3 -3L11 -7V7L3 3Z"/></g>
+</svg>
+<div class="legend"><span>人物</span><span>摄影机</span></div>
+<div class="keys">
+<div><span>焦距</span><div><b id="lens">31</b><small>mm</small></div></div>
+<div><span>机距</span><div><b id="distance">3.73</b><small>m</small></div></div>
+<div><span>机高</span><div><b id="height">1.38</b><small>m</small></div></div>
+</div>
+</aside>
+</section>
+<div class="buttons" role="group" aria-label="选择镜头">
+<button aria-pressed="true"><span class="eyebrow"><em>01 / </em>ORBIT</span><b>环绕跟拍</b><small>从正面绕到背后，留意柱子与台阶的错位。</small></button>
+<button aria-pressed="false"><span class="eyebrow"><em>02 / </em>CRANE UP</span><b>摇臂升镜</b><small>从贴近水面升至俯视，看脚下的影子展开。</small></button>
+<button aria-pressed="false"><span class="eyebrow"><em>03 / </em>DOLLY ZOOM</span><b>希区柯克变焦</b><small>相机后退，焦距拉长，远处的圆门逼近。</small></button>
+</div>
+<footer><span>空格 播放或暂停　·　← → 逐帧　·　1 / 2 / 3 切换镜头</span><a href="https://huggingface.co/datasets/Kinemiq/free-game-animations">KinemIQ × Quaternius · CC0</a></footer>
+</main>
+<script src="sun-court-poses.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+const video=document.querySelector("video");
+const buttons=[...document.querySelectorAll(".buttons button")];
+const fps=24,count=96;
+let shot=0,frame=0,repeat=false;
+const set=(id,attr,value)=>el(id).setAttribute(attr,value);
+const line=points=>"M"+points.map(p=>p.join(",")).join("L");
+function render(n,f){
+  shot=n;frame=f;
+  buttons.forEach((b,i)=>b.setAttribute("aria-pressed",i===n));
+  const seq=tracks[n],[x,y,z,h,mm]=seq[f], d=Math.hypot(x,y,z);
+  el("lens").textContent=Math.round(mm);
+  el("height").textContent=(h+z).toFixed(2);
+  el("distance").textContent=d.toFixed(2);
+  el("clock").textContent=String(f+1).padStart(2,"0")+" / 96";
+  el("scrub").value=f;
+  el("view").textContent=["俯视轨迹","侧视轨迹","俯视轨迹"][n];
+  const [ox,oy,k]=[[112,115,26],[60,164,34],[160,53,14.4]][n];
+  const map=([x,y,z])=>n===1?[ox+k*Math.hypot(x,y),oy-k*z]:[ox+k*x,oy-k*y];
+  const path=seq.map(map);
+  const [cx,cy]=path[f],angle=Math.atan2(oy-cy,ox-cx);
+  const w=k*d*18/mm*(n===1?9/16:1),dx=-Math.sin(angle)*w,dy=Math.cos(angle)*w;
+  set("ground","d",n===1?"M10 "+(oy+k*h)+"h300":"");
+  set("planned","d",line(path));
+  set("done","d",line(path.slice(0,f+1)));
+  set("axis","d",line([[cx,cy],[ox,oy]]));
+  set("cone","d",line([[cx,cy],[ox+dx,oy+dy],[ox-dx,oy-dy]])+"Z");
+  set("cam","transform","translate("+cx+" "+cy+") rotate("+angle*180/Math.PI+")");
+  set("mark","transform","translate("+ox+" "+oy+")");
+}
+function seek(n,f){
+  render(n,f);
+  video.currentTime=(n*count+f+.1)/fps;
+}
+function toggle(){
+  if(video.paused){if(video.ended)seek(0,0);video.play().catch(()=>el("notice").style.display="block")}
+  else video.pause();
+}
+function sync(){
+  if(video.seeking)return;
+  const idx=Math.min(287,Math.floor(video.currentTime*fps+.0001)),n=Math.floor(idx/count),f=idx%count;
+  if(repeat&&n!==shot){seek(shot,0);return}
+  if(n!==shot||f!==frame)render(n,f)
+}
+function tick(){if(!video.paused)sync();requestAnimationFrame(tick)}
+video.onended=()=>{seek(repeat?shot:0,0);video.play().catch(()=>{})};
+video.onplay=()=>{set("playIcon","d","M5 3h5v18H5zM14 3h5v18h-5z");set("play","aria-label","暂停")};
+video.onpause=()=>{sync();set("playIcon","d","M5 3v18l16-9z");set("play","aria-label","播放")};
+video.onerror=()=>el("notice").style.display="block";
+el("play").onclick=video.onclick=toggle;
+buttons.forEach((b,i)=>b.onclick=()=>seek(i,frame));
+el("scrub").oninput=e=>{video.pause();seek(shot,+e.target.value)};
+el("speed").onclick=()=>{
+  video.playbackRate=video.playbackRate===1 ? 0.5 : 1;
+  el("speed").textContent=video.playbackRate+"×";
+};
+el("loop").onclick=()=>{
+  repeat=!repeat;
+  set("loop","aria-pressed",repeat);
+  el("loop").textContent=repeat?"单镜":"连播";
+};
+el("full").onclick=()=>video.requestFullscreen?video.requestFullscreen():video.webkitEnterFullscreen();
+document.onkeydown=e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(["1","2","3"].includes(e.key))seek(+e.key-1,frame);
+  if(e.code==="Space"&&(e.target.tagName!=="BUTTON"||buttons.includes(e.target))){e.preventDefault();toggle()}
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    e.preventDefault();video.pause();seek(shot,(frame+(e.key==="ArrowLeft"?-1:1)+count)%count);
+  }
+};
+if(typeof tracks==="undefined")el("notice").style.display="block";
+else{render(0,0);tick()}
+</script>
+</html>

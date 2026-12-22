@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "inkbeat"
-version = "0.2.0.dev2"
-description = "Programmable cinematography and animation toolkit for developers and AI agents"
+dynamic = ["version"]
+description = "Programmable cinematography for Blender, for creators and AI agents"
 readme = "README.md"
 license = "LicenseRef-MITNC-1.0"
 license-files = ["LICENSE"]
@@ -17,6 +17,9 @@ inkbeat = "inkbeat.cli:main"
 
 [project.optional-dependencies]
 dev = ["ruff>=0.9"]
+
+[tool.setuptools.dynamic]
+version = {attr = "inkbeat.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["inkbeat", "inkbeat.*"]
