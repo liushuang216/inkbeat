@@ -4,6 +4,8 @@
 
 在 macOS 的 Blender 5.3.1 上验证。使用 Blender 内置的 Python、NumPy 和视频编码器，无需安装插件、pip 包或外部 FFmpeg。只打开可信素材。运行时关闭了脚本自动执行，依赖驱动的动画需要复看。
 
+[下载带《光庭》工程的 Blender 工具包](https://github.com/liushuang216/inkbeat/releases/download/v0.3.0a3/inkbeat-0.3.0a3-blender.zip)。在源码仓库中可使用自己的工程，或按《光庭》制作说明生成示例。
+
 ## 第一次拍摄
 
 解压后在含 `inkbeat.sh` 的目录执行。macOS 和 Linux 可用下面的命令。优先查找环境变量 `BLENDER` 指向的程序，然后查找 PATH 中的 blender 和 macOS 默认安装位置。

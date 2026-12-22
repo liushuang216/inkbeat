@@ -2,7 +2,7 @@
 
 优先解决一个实际问题。创作者拿来一个有动作的工程，能否用少量参数拍出想要的镜头，交付可编辑的 Blender 文件，并根据审片意见快速重拍？每一轮用真实场景和可播放的改拍对照验收。
 
-## 0.3 Alpha 3 · 本地试用
+## 0.3 Alpha 3 · 公开试用
 
 - [局部重拍](docs/blender-kit.md#局部重拍) 支持帧范围、保留多机位时间线、按相机名修改参数和连续运镜。用 [90 帧多机位测试](tests/timeline_check.py) 对照原工程，验证动作、外链材质、音轨与切镜。另有[光庭实渲对照](docs/blender-retake.mp4)。
 - [Blender 工具包](docs/blender-kit.md)直接加载 .blend 或导入 GLB。15 种运镜和 10 种构图可组合使用。用原生渲染器和视频编码器输出无声 [MP4 预览](docs/blender-dolly-zoom.mp4)。
@@ -13,7 +13,7 @@
 - [光庭](docs/sun-court.md)提供 32 段参考样片和[改拍对比](docs/alpha-orbit.mp4)。光庭脚本、轻量 JSON 和已有 Blender 工程共用摄影与构图预设，各自保留独立场景。
 - [审片](docs/review.md)支持 CPU 分组可见面积、原生场景中心视线检查和计划遮挡区间。预检、几何检查与成片检查分别报告。
 - [Skill](.agents/skills/inkbeat/SKILL.md)带有首批[镜头决策示例](.agents/skills/inkbeat/references/shots.md)。SDK 提供投影匹配和运动标记匹配。
-- 本地分发包含 Blender 工具包、完整试用包、wheel、独立 Skill 和校验和。公开发布、第三方独立试用和跨平台实机验收待完成。
+- [试用版](https://github.com/liushuang216/inkbeat/releases/tag/v0.3.0a3)提供 Blender 工具包、完整试用包、wheel、独立 Skill 和校验和。后续收集第三方试用反馈，继续验证跨平台的实际表现。
 
 ## 后续验收
 

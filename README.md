@@ -4,6 +4,10 @@
 
 给一段已经做好的角色动画换个拍法。指定拍谁、人物占多大、镜头走几拍，Inkbeat 计算机位、朝向和焦距，把关键帧写进新的 Blender 工程。布景、角色动作、光影与渲染都交给 Blender。创作者可以直接用命令，也可以让 Agent 按 [Skill](.agents/skills/inkbeat/SKILL.md) 操作。
 
+**[下载 Blender 工具包](https://github.com/liushuang216/inkbeat/releases/download/v0.3.0a3/inkbeat-0.3.0a3-blender.zip)** · [全部发布文件与校验和](https://github.com/liushuang216/inkbeat/releases/tag/v0.3.0a3)
+
+第一次试用请下载上面的工具包，内含 `examples/sun-court.blend`、命令脚本和 Agent Skill。GitHub 自动生成的源码压缩包不含示例工程。
+
 [![《光庭》的行走场景](docs/sun-court.jpg)](docs/blender-dolly-zoom.mp4)
 
 ## 给《光庭》改拍一个希区柯克变焦

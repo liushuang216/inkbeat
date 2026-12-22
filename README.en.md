@@ -4,6 +4,10 @@ A programmable camera toolkit for Blender. Give it a subject, framing, movement 
 
 [Chinese guide](README.md) · [4-second dolly zoom](docs/blender-dolly-zoom.mp4) · [Orbit comparison](docs/alpha-orbit.mp4) · [32 clips](docs/catalog.md)
 
+**[Download the Blender kit](https://github.com/liushuang216/inkbeat/releases/download/v0.3.0a3/inkbeat-0.3.0a3-blender.zip)** · [Release files and checksums](https://github.com/liushuang216/inkbeat/releases/tag/v0.3.0a3)
+
+Start with the kit for the bundled `examples/sun-court.blend`, CLI and Agent Skill. GitHub's automatic source archives omit the example scene.
+
 ## Reshoot Sun Court
 
 Extract the Blender kit and run these commands in the directory containing `inkbeat.sh`. Tested on macOS with Blender 5.3.1. No add-on, separate Python environment or external encoder needed. Set BLENDER to the executable if necessary. The source checkout can use your own scene or [rebuild the sample](docs/sun-court.md).

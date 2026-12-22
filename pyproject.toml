@@ -12,6 +12,11 @@ license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]
 
+[project.urls]
+Repository = "https://github.com/liushuang216/inkbeat"
+Documentation = "https://github.com/liushuang216/inkbeat/blob/main/docs/blender-kit.md"
+Issues = "https://github.com/liushuang216/inkbeat/issues"
+
 [project.scripts]
 inkbeat = "inkbeat.cli:main"
 
